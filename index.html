@@ -1,0 +1,1668 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Memory Map Visualizer</title>
+  <style>
+    :root {
+      --paper: #f6f0e3;
+      --paper-strong: #efe3c8;
+      --ink: #1e2d3d;
+      --muted: #52606d;
+      --border: rgba(30, 45, 61, 0.16);
+      --panel: rgba(255, 252, 246, 0.78);
+      --shadow: 0 18px 42px rgba(26, 41, 55, 0.12);
+      --code: #3f7d6d;
+      --heap: #cc6d38;
+      --free: #d5c49b;
+      --stack: #8a4051;
+      --accent: #1f5c7a;
+      --accent-soft: rgba(31, 92, 122, 0.14);
+      --highlight: #ffd76c;
+      --ok: #2f6f5e;
+      --error: #b4412e;
+      --grid-line: rgba(30, 45, 61, 0.08);
+      --radius: 18px;
+      --mono: Consolas, "Courier New", monospace;
+      --body: "Trebuchet MS", "Gill Sans", sans-serif;
+      --display: "Palatino Linotype", "Book Antiqua", serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: var(--body);
+      color: var(--ink);
+      background:
+        radial-gradient(circle at top left, rgba(202, 128, 72, 0.16), transparent 28%),
+        radial-gradient(circle at top right, rgba(31, 92, 122, 0.18), transparent 26%),
+        linear-gradient(180deg, #fbf7ef 0%, #f4ecdd 48%, #efe4d1 100%);
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(30, 45, 61, 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(30, 45, 61, 0.03) 1px, transparent 1px);
+      background-size: 24px 24px;
+      mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.65), transparent 92%);
+    }
+
+    .page {
+      width: min(1280px, calc(100vw - 24px));
+      margin: 0 auto;
+      padding: 22px 0 28px;
+    }
+
+    .hero,
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+      animation: rise 500ms ease both;
+    }
+
+    .hero {
+      padding: 24px;
+      margin-bottom: 18px;
+      display: grid;
+      grid-template-columns: 1.6fr 1fr;
+      gap: 20px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .hero-copy {
+      padding-right: 0;
+    }
+
+    .lang-header {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      padding: 10px 0 10px;
+      margin-bottom: 6px;
+    }
+
+    .language-switcher {
+      display: inline-flex;
+      gap: 8px;
+    }
+
+    .lang-button {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(30, 45, 61, 0.14);
+      background: rgba(255, 255, 255, 0.88);
+      color: var(--ink);
+      box-shadow: none;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    .lang-button.active {
+      background: linear-gradient(135deg, #215f7c, #19455a);
+      color: #fffdf8;
+      box-shadow: 0 10px 24px rgba(31, 92, 122, 0.18);
+    }
+
+    .flag-chip {
+      display: inline-grid;
+      width: 18px;
+      height: 12px;
+      border-radius: 3px;
+      overflow: hidden;
+      border: 1px solid rgba(30, 45, 61, 0.18);
+      flex-shrink: 0;
+    }
+
+    .flag-chip.en {
+      background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 36"><rect width="60" height="36" fill="%23012169"/><path d="M0,0 L60,36 M60,0 L0,36" stroke="%23fff" stroke-width="12"/><path d="M30,0 V36 M0,18 H60" stroke="%23fff" stroke-width="12"/><path d="M0,0 L60,36 M60,0 L0,36" stroke="%23c8102e" stroke-width="7"/><path d="M30,0 V36 M0,18 H60" stroke="%23c8102e" stroke-width="7"/></svg>') no-repeat center/cover;
+    }
+
+    .flag-chip.de {
+      background: linear-gradient(180deg, #1f2023 0 33%, #b53c30 33% 66%, #dfb84f 66% 100%);
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      inset: auto -60px -80px auto;
+      width: 220px;
+      height: 220px;
+      background: radial-gradient(circle, rgba(31, 92, 122, 0.18), transparent 70%);
+      filter: blur(4px);
+    }
+
+    h1,
+    h2,
+    h3 {
+      margin: 0;
+      font-family: var(--display);
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    h1 {
+      font-size: clamp(1.9rem, 3vw, 3rem);
+      line-height: 1.05;
+      margin-bottom: 10px;
+    }
+
+    h2 {
+      font-size: 1.35rem;
+      margin-bottom: 14px;
+    }
+
+    p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .hero p+p {
+      margin-top: 10px;
+    }
+
+    .bit-note {
+      display: grid;
+      gap: 10px;
+      align-content: start;
+    }
+
+    .bit-badge-row,
+    .legend,
+    .pill-row,
+    .stat-grid,
+    .detail-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .bit-badge,
+    .legend-item,
+    .pill,
+    .stat,
+    .detail {
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 8px 12px;
+      background: rgba(255, 255, 255, 0.58);
+      color: var(--ink);
+    }
+
+    .bit-badge strong,
+    .stat strong,
+    .detail strong {
+      display: block;
+      font-size: 0.86rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .bit-badge span,
+    .stat span,
+    .detail span {
+      display: block;
+      margin-top: 4px;
+      font-family: var(--mono);
+      font-size: 0.96rem;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(320px, 390px) minmax(0, 1fr);
+      gap: 18px;
+    }
+
+    .card {
+      padding: 18px;
+    }
+
+    .controls {
+      display: grid;
+      gap: 16px;
+      align-content: start;
+    }
+
+    .field-grid {
+      display: grid;
+      gap: 14px;
+    }
+
+    label {
+      display: grid;
+      gap: 6px;
+      font-size: 0.94rem;
+      color: var(--ink);
+    }
+
+    .label-title {
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    input,
+    select,
+    button {
+      font: inherit;
+      color: inherit;
+    }
+
+    input,
+    select {
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid rgba(30, 45, 61, 0.18);
+      background: rgba(255, 255, 255, 0.9);
+      padding: 12px 14px;
+      transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+    }
+
+    input:focus,
+    select:focus {
+      outline: none;
+      border-color: rgba(31, 92, 122, 0.8);
+      box-shadow: 0 0 0 4px rgba(31, 92, 122, 0.12);
+    }
+
+    .button-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    button {
+      border: 0;
+      border-radius: 12px;
+      padding: 11px 14px;
+      background: linear-gradient(135deg, #215f7c, #19455a);
+      color: #fffdf8;
+      cursor: pointer;
+      box-shadow: 0 10px 24px rgba(31, 92, 122, 0.18);
+      transition: transform 160ms ease, box-shadow 160ms ease, opacity 160ms ease;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 14px 28px rgba(31, 92, 122, 0.22);
+    }
+
+    button.secondary {
+      background: rgba(255, 255, 255, 0.9);
+      color: var(--ink);
+      border: 1px solid rgba(30, 45, 61, 0.15);
+      box-shadow: none;
+    }
+
+    button.pill {
+      padding: 8px 12px;
+      font-size: 0.9rem;
+      background: rgba(255, 255, 255, 0.85);
+      color: var(--ink);
+      box-shadow: none;
+    }
+
+    .helper {
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .status {
+      min-height: 22px;
+      font-size: 0.92rem;
+      color: var(--ok);
+    }
+
+    .status.error {
+      color: var(--error);
+    }
+
+    .mono {
+      font-family: var(--mono);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.9rem;
+      padding: 8px 10px;
+    }
+
+    .legend-swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(0, 0, 0, 0.1);
+    }
+
+    .visuals {
+      display: grid;
+      gap: 18px;
+    }
+
+    .overview-grid {
+      display: grid;
+      grid-template-columns: minmax(210px, 260px) minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .overview-visual {
+      display: grid;
+      gap: 10px;
+      align-content: start;
+    }
+
+    .memory-overview {
+      position: relative;
+      height: 520px;
+      border-radius: 18px;
+      border: 1px solid rgba(30, 45, 61, 0.12);
+      overflow: hidden;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.8), rgba(246, 240, 227, 0.85)),
+        linear-gradient(180deg, rgba(31, 92, 122, 0.08), transparent 25%);
+    }
+
+    .memory-width-note {
+      text-align: center;
+      font-size: 0.9rem;
+      color: var(--muted);
+      letter-spacing: 0.02em;
+    }
+
+    .memory-width-note strong {
+      color: var(--ink);
+      font-family: var(--mono);
+    }
+
+    .segment {
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      border-radius: 14px;
+      color: #fffdf8;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    }
+
+    .segment strong {
+      font-size: 0.96rem;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+
+    .segment span {
+      margin-top: 6px;
+      font-size: 0.82rem;
+      line-height: 1.35;
+      color: rgba(255, 253, 248, 0.88);
+    }
+
+    .segment.code {
+      background: linear-gradient(180deg, #478877, #2f6f5e);
+    }
+
+    .segment.heap {
+      background: linear-gradient(180deg, #d88447, #be6331);
+    }
+
+    .segment.free {
+      color: var(--ink);
+      background: linear-gradient(180deg, #ecdfbb, #d7c59a);
+    }
+
+    .segment.free span {
+      color: rgba(30, 45, 61, 0.82);
+    }
+
+    .segment.stack {
+      background: linear-gradient(180deg, #a45365, #813c4b);
+    }
+
+    .axis-label {
+      position: absolute;
+      left: 14px;
+      padding: 6px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.8);
+      font-size: 0.8rem;
+      font-family: var(--mono);
+      color: var(--muted);
+    }
+
+    .axis-label.top {
+      top: 10px;
+    }
+
+    .axis-label.bottom {
+      bottom: 10px;
+    }
+
+    .marker {
+      position: absolute;
+      left: 6px;
+      right: 6px;
+      height: 0;
+      pointer-events: none;
+    }
+
+    .marker::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: -1px;
+      border-top: 2px dashed rgba(25, 46, 65, 0.8);
+    }
+
+    .marker::after {
+      content: attr(data-label);
+      position: absolute;
+      right: 6px;
+      top: -14px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: var(--highlight);
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #6a4b00;
+      box-shadow: 0 8px 18px rgba(255, 215, 108, 0.35);
+    }
+
+    .segment-card {
+      display: grid;
+      gap: 12px;
+    }
+
+    .callout {
+      border-radius: 16px;
+      padding: 14px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.7);
+    }
+
+    .callout h3 {
+      font-size: 1.1rem;
+      margin-bottom: 8px;
+    }
+
+    .callout p+p {
+      margin-top: 8px;
+    }
+
+    .memory-window {
+      display: grid;
+      gap: 12px;
+    }
+
+    .window-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 12px;
+    }
+
+    .memory-grid {
+      display: grid;
+      grid-template-columns: repeat(16, minmax(42px, 1fr));
+      gap: 8px;
+      margin-top: 16px;
+      position: relative;
+    }
+
+    .memory-grid-overlay {
+      position: absolute;
+      top: -32px;
+      left: 0;
+      right: 0;
+      height: 28px;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .address-boundary {
+      position: absolute;
+      padding: 6px 8px;
+      background: rgba(184, 132, 13, 0.12);
+      border: 2px solid rgba(184, 132, 13, 0.6);
+      border-radius: 8px;
+      font-size: 0.65rem;
+      font-weight: 700;
+      color: #b88405;
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      line-height: 1.2;
+    }
+
+    .grid-header {
+      display: grid;
+      grid-template-columns: repeat(16, minmax(42px, 1fr));
+      gap: 8px;
+      margin-bottom: 4px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-align: center;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .memory-cell {
+      position: relative;
+      border-radius: 12px;
+      padding: 8px 6px;
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid rgba(30, 45, 61, 0.12);
+      min-height: 68px;
+      display: grid;
+      align-content: space-between;
+      transition: transform 160ms ease, box-shadow 160ms ease, background 160ms ease;
+    }
+
+    .memory-cell:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 12px 24px rgba(30, 45, 61, 0.08);
+    }
+
+    .memory-cell.selected {
+      background: rgba(255, 255, 255, 0.88);
+      border-color: rgba(184, 132, 13, 0.5);
+      border-width: 2px;
+      box-shadow: 0 8px 20px rgba(184, 132, 13, 0.15);
+    }
+
+    .memory-cell .offset {
+      font-size: 0.7rem;
+      color: var(--muted);
+      font-family: system-ui, -apple-system, sans-serif;
+      font-weight: 500;
+    }
+
+    .memory-cell .offset.zero {
+      color: #b88405;
+      font-weight: 700;
+    }
+
+    .memory-cell .value {
+      font-size: 1rem;
+      font-family: var(--mono);
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .memory-cell .address {
+      font-size: 0.68rem;
+      color: rgba(30, 45, 61, 0.82);
+      font-family: var(--mono);
+      word-break: break-all;
+    }
+
+    .memory-cell.group-boundary {
+      border-left: 2px solid rgba(30, 45, 61, 0.2);
+    }
+
+    .binary-strip {
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.76);
+      padding: 14px;
+      overflow-x: auto;
+    }
+
+    .binary-strip code {
+      display: block;
+      white-space: nowrap;
+      font-family: var(--mono);
+      font-size: 0.95rem;
+      color: var(--ink);
+    }
+
+    .range-display {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(30, 45, 61, 0.1);
+    }
+
+    .range-display .range-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+
+    .range-display .address-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px 10px;
+      background: rgba(31, 92, 122, 0.1);
+      border: 1.5px solid rgba(31, 92, 122, 0.35);
+      border-radius: 6px;
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    .range-display .separator {
+      color: var(--muted);
+      opacity: 0.6;
+      font-weight: 300;
+    }
+
+    .grid-note {
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .detail-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .detail {
+      border-radius: 14px;
+      padding: 12px;
+    }
+
+    .detail span {
+      word-break: break-word;
+    }
+
+    @media (max-width: 1020px) {
+
+      .hero,
+      .layout,
+      .overview-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .memory-grid {
+        grid-template-columns: repeat(8, minmax(42px, 1fr));
+      }
+
+      .memory-overview {
+        height: 420px;
+      }
+
+      .lang-header {
+        padding: 6px 0;
+      }
+    }
+
+    @media (max-width: 680px) {
+      .page {
+        width: min(100vw - 16px, 100%);
+        padding-top: 8px;
+      }
+
+      .hero,
+      .card {
+        padding: 14px;
+        border-radius: 16px;
+      }
+
+      .memory-grid {
+        grid-template-columns: repeat(4, minmax(42px, 1fr));
+      }
+
+      .detail-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @keyframes rise {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="page">
+    <div class="lang-header">
+      <div class="language-switcher" aria-label="Language selector">
+        <button id="langButtonEn" class="lang-button active" type="button" aria-pressed="true">
+          <span class="flag-chip en" aria-hidden="true"></span>
+          <span id="langButtonEnText">English</span>
+        </button>
+        <button id="langButtonDe" class="lang-button" type="button" aria-pressed="false">
+          <span class="flag-chip de" aria-hidden="true"></span>
+          <span id="langButtonDeText">Deutsch</span>
+        </button>
+      </div>
+    </div>
+    <section class="hero">
+      <div class="hero-copy">
+        <h1 id="heroTitle">Virtual Memory Map Visualizer</h1>
+        <p id="heroSubtitle">Prof. Andreas Heil, Hochschule Heilbronn</p>
+        <p id="heroIntro1">
+          Explore how an address fits into a simplified process memory layout inspired by classic operating-systems
+          diagrams:
+          <span class="mono">code</span>, <span class="mono">heap</span>, free space, and <span
+            class="mono">stack</span>.
+        </p>
+        <p id="heroIntro2">
+          Pick <span class="mono">16-bit</span>, <span class="mono">32-bit</span>, or <span class="mono">64-bit</span>,
+          type an address, and the page will highlight where that address lands in both the full address space and a
+          local byte-level view.
+        </p>
+      </div>
+      <div class="bit-note">
+        <div class="bit-badge-row">
+          <div class="bit-badge">
+            <strong id="badgeTeachingModelTitle">Teaching Model</strong>
+            <span id="badgeTeachingModelValue">Process view of memory</span>
+          </div>
+          <div class="bit-badge">
+            <strong id="badgeInputTitle">Input</strong>
+            <span id="badgeInputValue">Hex, decimal, or binary</span>
+          </div>
+          <div class="bit-badge">
+            <strong id="badgeZoomTitle">Zoom</strong>
+            <span id="badgeZoomValue">Local byte window</span>
+          </div>
+        </div>
+        <div class="legend">
+          <div class="legend-item"><span class="legend-swatch" style="background: var(--code);"></span><span
+              id="legendCode">Code / text</span></div>
+          <div class="legend-item"><span class="legend-swatch" style="background: var(--heap);"></span><span
+              id="legendHeap">Heap</span></div>
+          <div class="legend-item"><span class="legend-swatch" style="background: var(--free);"></span><span
+              id="legendFree">Free space</span></div>
+          <div class="legend-item"><span class="legend-swatch" style="background: var(--stack);"></span><span
+              id="legendStack">Stack</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="layout">
+      <aside class="card controls">
+        <div>
+          <h2 id="controlsTitle">Controls</h2>
+          <p id="controlsDescription">Enter an address and jump to it. The input accepts values like <span
+              class="mono">0x7fff</span>, <span class="mono">1024</span>, or <span class="mono">0b1010</span>.</p>
+        </div>
+
+        <div class="field-grid">
+          <label>
+            <span class="label-title" id="labelAddressSize">Address Size</span>
+            <select id="bitWidthSelect">
+              <option value="16">16-bit</option>
+              <option value="32" selected>32-bit</option>
+              <option value="64">64-bit</option>
+            </select>
+          </label>
+
+          <label>
+            <span class="label-title" id="labelAddress">Address</span>
+            <input id="addressInput" type="text" value="0x7fffe240" spellcheck="false" autocomplete="off">
+          </label>
+
+          <div class="button-row">
+            <button id="visualizeButton" type="button">Visualize Address</button>
+            <button id="randomButton" class="secondary" type="button">Random Address</button>
+          </div>
+
+          <div class="status" id="statusMessage" aria-live="polite"></div>
+
+          <div>
+            <div class="label-title" id="quickExamplesTitle">Quick Examples</div>
+            <div class="pill-row" id="presetButtons"></div>
+          </div>
+        </div>
+
+        <div class="callout">
+          <h3 id="readingDiagramTitle">Reading the Diagram</h3>
+          <p id="readingDiagramText1">Lower addresses are near the top. Higher addresses are near the bottom, where the
+            stack lives in this
+            simplified model.</p>
+          <p id="readingDiagramText2">Real systems are more complex, but this layout is useful for showing why the heap
+            grows upward and the
+            stack grows downward.</p>
+        </div>
+
+        <div class="stat-grid">
+          <div class="stat">
+            <strong id="maxAddressLabel">Maximum Address</strong>
+            <span id="maxAddressValue">0xffffffff</span>
+          </div>
+          <div class="stat">
+            <strong id="spaceSizeLabel">Address Space Size</strong>
+            <span id="spaceSizeValue">4 Gi addresses</span>
+          </div>
+        </div>
+      </aside>
+
+      <section class="visuals">
+        <div class="card">
+          <div class="overview-grid">
+            <div class="overview-visual">
+              <div class="memory-overview" id="memoryOverview">
+                <div class="axis-label top" id="axisTop">0x0000</div>
+                <div class="axis-label bottom" id="axisBottom"></div>
+                <div class="segment stack" id="segmentStack">
+                  <strong id="segmentStackLabel">Stack</strong>
+                  <span id="segmentStackText">Function calls, return addresses, and local variables. Usually grows
+                    downward.</span>
+                </div>
+                <div class="segment free" id="segmentFree">
+                  <strong id="segmentFreeLabel">Free Space</strong>
+                  <span id="segmentFreeText">Room between the stack and heap.</span>
+                </div>
+                <div class="segment heap" id="segmentHeap">
+                  <strong id="segmentHeapLabel">Heap</strong>
+                  <span id="segmentHeapText">Dynamically allocated memory. Usually grows upward.</span>
+                </div>
+                <div class="segment code" id="segmentCode">
+                  <strong id="segmentCodeLabel">Code</strong>
+                  <span id="segmentCodeText">Program instructions and static data at the low end of memory.</span>
+                </div>
+                <div class="marker" id="addressMarker"></div>
+              </div>
+              <div class="memory-width-note" id="memoryWidthNote">Current width: <strong>32-bit</strong> virtual
+                addresses
+              </div>
+            </div>
+
+            <div class="segment-card">
+              <div>
+                <h2 id="overviewTitle">Overview</h2>
+                <p id="overviewDescription">The marker shows where the selected address lives in the process address
+                  space, with low addresses at
+                  the top and high addresses at the bottom.</p>
+              </div>
+
+              <div class="detail-grid">
+                <div class="detail">
+                  <strong id="selectedAddressLabel">Selected Address</strong>
+                  <span id="selectedAddressText"></span>
+                </div>
+                <div class="detail">
+                  <strong id="selectedRegionLabel">Region</strong>
+                  <span id="selectedRegionText"></span>
+                </div>
+                <div class="detail">
+                  <strong id="regionOffsetLabel">Offset In Region</strong>
+                  <span id="regionOffsetText"></span>
+                </div>
+                <div class="detail">
+                  <strong id="spacePercentLabel">Percent Through Space</strong>
+                  <span id="spacePercentText"></span>
+                </div>
+              </div>
+
+              <div class="callout">
+                <h3 id="regionTitle">Region Explanation</h3>
+                <p id="regionDescription"></p>
+              </div>
+
+              <div class="callout">
+                <h3 id="bitNoteTitle">64-bit Note</h3>
+                <p id="bitNoteText">For teaching, this page treats <span class="mono">64-bit</span> as a very large
+                  virtual address
+                  space. Real processors often use a subset of all possible 64-bit addresses.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card memory-window">
+          <div class="window-header">
+            <div>
+              <h2 id="windowTitle">Local Byte Window</h2>
+              <p id="windowDescription">This shows 64 consecutive bytes in memory, centered on your selected address.
+                The offset tells you how
+                many bytes away each cell is from your address. Click any cell to jump to that address.</p>
+              <div class="range-display" id="windowRangeLabel"></div>
+            </div>
+          </div>
+          <div class="memory-grid" id="memoryGrid"></div>
+        </div>
+
+        <div class="card">
+          <h2 id="binaryTitle">Binary View</h2>
+          <p id="binaryDescription">Every address is just a binary number. Larger address sizes allow more unique
+            addresses.</p>
+          <div class="binary-strip">
+            <code id="binaryValue"></code>
+          </div>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <script src="./translations.js"></script>
+  <script>
+    const BIT_LAYOUTS = {
+      16: {
+        defaultAddress: 0xe240n,
+        segments: {
+          code: [0x0000n, 0x22ffn],
+          heap: [0x2300n, 0x4effn],
+          free: [0x4f00n, 0xc5ffn],
+          stack: [0xc600n, 0xffffn]
+        },
+        presets: [
+          ["code", 0x0100n],
+          ["heap", 0x3120n],
+          ["free", 0x8800n],
+          ["stack", 0xf200n]
+        ]
+      },
+      32: {
+        defaultAddress: 0x7fffe240n,
+        segments: {
+          code: [0x00000000n, 0x1a3fffffn],
+          heap: [0x1a400000n, 0x42ffffffn],
+          free: [0x43000000n, 0xd7ffffffn],
+          stack: [0xd8000000n, 0xffffffffn]
+        },
+        presets: [
+          ["code", 0x00401234n],
+          ["heap", 0x2200abcdn],
+          ["free", 0x80000000n],
+          ["stack", 0xfffef120n]
+        ]
+      },
+      64: {
+        defaultAddress: 0xfffffe1234567800n,
+        segments: {
+          code: [0x0000000000000000n, 0x0000007fffffffffn],
+          heap: [0x0000008000000000n, 0x0000ffffffffffffn],
+          free: [0x0001000000000000n, 0xffdfffffffffffffn],
+          stack: [0xffe0000000000000n, 0xffffffffffffffffn]
+        },
+        presets: [
+          ["code", 0x0000000000401234n],
+          ["heap", 0x0000008abc001234n],
+          ["free", 0x4000000000000000n],
+          ["stack", 0xfffffe1234567800n]
+        ]
+      }
+    };
+
+    const refs = {
+      langButtonEn: document.getElementById("langButtonEn"),
+      langButtonDe: document.getElementById("langButtonDe"),
+      langButtonEnText: document.getElementById("langButtonEnText"),
+      langButtonDeText: document.getElementById("langButtonDeText"),
+      heroTitle: document.getElementById("heroTitle"),
+      heroSubtitle: document.getElementById("heroSubtitle"),
+      heroIntro1: document.getElementById("heroIntro1"),
+      heroIntro2: document.getElementById("heroIntro2"),
+      badgeTeachingModelTitle: document.getElementById("badgeTeachingModelTitle"),
+      badgeTeachingModelValue: document.getElementById("badgeTeachingModelValue"),
+      badgeInputTitle: document.getElementById("badgeInputTitle"),
+      badgeInputValue: document.getElementById("badgeInputValue"),
+      badgeZoomTitle: document.getElementById("badgeZoomTitle"),
+      badgeZoomValue: document.getElementById("badgeZoomValue"),
+      legendCode: document.getElementById("legendCode"),
+      legendHeap: document.getElementById("legendHeap"),
+      legendFree: document.getElementById("legendFree"),
+      legendStack: document.getElementById("legendStack"),
+      controlsTitle: document.getElementById("controlsTitle"),
+      controlsDescription: document.getElementById("controlsDescription"),
+      labelAddressSize: document.getElementById("labelAddressSize"),
+      labelAddress: document.getElementById("labelAddress"),
+      bitWidthSelect: document.getElementById("bitWidthSelect"),
+      addressInput: document.getElementById("addressInput"),
+      visualizeButton: document.getElementById("visualizeButton"),
+      randomButton: document.getElementById("randomButton"),
+      quickExamplesTitle: document.getElementById("quickExamplesTitle"),
+      presetButtons: document.getElementById("presetButtons"),
+      statusMessage: document.getElementById("statusMessage"),
+      readingDiagramTitle: document.getElementById("readingDiagramTitle"),
+      readingDiagramText1: document.getElementById("readingDiagramText1"),
+      readingDiagramText2: document.getElementById("readingDiagramText2"),
+      maxAddressLabel: document.getElementById("maxAddressLabel"),
+      spaceSizeLabel: document.getElementById("spaceSizeLabel"),
+      memoryOverview: document.getElementById("memoryOverview"),
+      memoryWidthNote: document.getElementById("memoryWidthNote"),
+      maxAddressValue: document.getElementById("maxAddressValue"),
+      spaceSizeValue: document.getElementById("spaceSizeValue"),
+      axisTop: document.getElementById("axisTop"),
+      axisBottom: document.getElementById("axisBottom"),
+      segmentCode: document.getElementById("segmentCode"),
+      segmentHeap: document.getElementById("segmentHeap"),
+      segmentFree: document.getElementById("segmentFree"),
+      segmentStack: document.getElementById("segmentStack"),
+      segmentCodeLabel: document.getElementById("segmentCodeLabel"),
+      segmentCodeText: document.getElementById("segmentCodeText"),
+      segmentHeapLabel: document.getElementById("segmentHeapLabel"),
+      segmentHeapText: document.getElementById("segmentHeapText"),
+      segmentFreeLabel: document.getElementById("segmentFreeLabel"),
+      segmentFreeText: document.getElementById("segmentFreeText"),
+      segmentStackLabel: document.getElementById("segmentStackLabel"),
+      segmentStackText: document.getElementById("segmentStackText"),
+      addressMarker: document.getElementById("addressMarker"),
+      overviewTitle: document.getElementById("overviewTitle"),
+      overviewDescription: document.getElementById("overviewDescription"),
+      selectedAddressLabel: document.getElementById("selectedAddressLabel"),
+      selectedAddressText: document.getElementById("selectedAddressText"),
+      selectedRegionLabel: document.getElementById("selectedRegionLabel"),
+      selectedRegionText: document.getElementById("selectedRegionText"),
+      regionOffsetLabel: document.getElementById("regionOffsetLabel"),
+      regionOffsetText: document.getElementById("regionOffsetText"),
+      spacePercentLabel: document.getElementById("spacePercentLabel"),
+      spacePercentText: document.getElementById("spacePercentText"),
+      regionTitle: document.getElementById("regionTitle"),
+      regionDescription: document.getElementById("regionDescription"),
+      bitNoteTitle: document.getElementById("bitNoteTitle"),
+      bitNoteText: document.getElementById("bitNoteText"),
+      windowTitle: document.getElementById("windowTitle"),
+      windowDescription: document.getElementById("windowDescription"),
+      windowRangeLabel: document.getElementById("windowRangeLabel"),
+      memoryGrid: document.getElementById("memoryGrid"),
+      binaryTitle: document.getElementById("binaryTitle"),
+      binaryDescription: document.getElementById("binaryDescription"),
+      binaryValue: document.getElementById("binaryValue")
+    };
+
+    let currentLanguage = "en";
+    let currentAddress = BIT_LAYOUTS[32].defaultAddress;
+    let currentDisplayMetrics = null;
+
+    function getLocale()
+    {
+      return currentLanguage === "de" ? "de-DE" : "en-US";
+    }
+
+    function getText()
+    {
+      return window.TRANSLATIONS[currentLanguage];
+    }
+
+    function formatTemplate(template, values)
+    {
+      return template.replace(/\{(\w+)\}/g, (_match, key) => values[key] ?? "");
+    }
+
+    function getRegionModels()
+    {
+      return getText().regions;
+    }
+
+    function applyStaticText()
+    {
+      const text = getText();
+
+      document.documentElement.lang = text.htmlLang;
+      document.title = text.pageTitle;
+      refs.heroTitle.textContent = text.hero.title;
+      refs.heroSubtitle.textContent = text.hero.subtitle;
+      refs.heroIntro1.innerHTML = text.hero.intro1;
+      refs.heroIntro2.innerHTML = text.hero.intro2;
+      refs.langButtonEnText.textContent = text.lang.english;
+      refs.langButtonDeText.textContent = text.lang.german;
+      refs.langButtonEn.title = text.lang.switchToEnglish;
+      refs.langButtonDe.title = text.lang.switchToGerman;
+      refs.badgeTeachingModelTitle.textContent = text.badges.teachingModelTitle;
+      refs.badgeTeachingModelValue.textContent = text.badges.teachingModelValue;
+      refs.badgeInputTitle.textContent = text.badges.inputTitle;
+      refs.badgeInputValue.textContent = text.badges.inputValue;
+      refs.badgeZoomTitle.textContent = text.badges.zoomTitle;
+      refs.badgeZoomValue.textContent = text.badges.zoomValue;
+      refs.legendCode.textContent = text.legend.code;
+      refs.legendHeap.textContent = text.legend.heap;
+      refs.legendFree.textContent = text.legend.free;
+      refs.legendStack.textContent = text.legend.stack;
+      refs.controlsTitle.textContent = text.controls.title;
+      refs.controlsDescription.innerHTML = text.controls.description;
+      refs.labelAddressSize.textContent = text.controls.addressSize;
+      refs.labelAddress.textContent = text.controls.address;
+      refs.visualizeButton.textContent = text.controls.visualize;
+      refs.randomButton.textContent = text.controls.random;
+      refs.quickExamplesTitle.textContent = text.controls.quickExamples;
+      refs.readingDiagramTitle.textContent = text.callout.title;
+      refs.readingDiagramText1.textContent = text.callout.p1;
+      refs.readingDiagramText2.textContent = text.callout.p2;
+      refs.maxAddressLabel.textContent = text.stats.maxAddress;
+      refs.spaceSizeLabel.textContent = text.stats.addressSpaceSize;
+      refs.segmentStackLabel.textContent = text.overview.stackLabel;
+      refs.segmentStackText.textContent = text.overview.stackText;
+      refs.segmentFreeLabel.textContent = text.overview.freeLabel;
+      refs.segmentFreeText.textContent = text.overview.freeText;
+      refs.segmentHeapLabel.textContent = text.overview.heapLabel;
+      refs.segmentHeapText.textContent = text.overview.heapText;
+      refs.segmentCodeLabel.textContent = text.overview.codeLabel;
+      refs.segmentCodeText.textContent = text.overview.codeText;
+      refs.addressMarker.dataset.label = text.overview.selectedAddressMarker;
+      refs.overviewTitle.textContent = text.overview.title;
+      refs.overviewDescription.textContent = text.overview.description;
+      refs.selectedAddressLabel.textContent = text.overview.selectedAddress;
+      refs.selectedRegionLabel.textContent = text.overview.region;
+      refs.regionOffsetLabel.textContent = text.overview.offsetInRegion;
+      refs.spacePercentLabel.textContent = text.overview.percentThroughSpace;
+      refs.bitNoteTitle.textContent = text.overview.bitNoteTitle;
+      refs.bitNoteText.innerHTML = text.overview.bitNoteText;
+      refs.windowTitle.textContent = text.window.title;
+      refs.windowDescription.textContent = text.window.description;
+      refs.binaryTitle.textContent = text.binary.title;
+      refs.binaryDescription.textContent = text.binary.description;
+      refs.langButtonEn.classList.toggle("active", currentLanguage === "en");
+      refs.langButtonEn.setAttribute("aria-pressed", String(currentLanguage === "en"));
+      refs.langButtonDe.classList.toggle("active", currentLanguage === "de");
+      refs.langButtonDe.setAttribute("aria-pressed", String(currentLanguage === "de"));
+    }
+
+    function getBits()
+    {
+      return Number(refs.bitWidthSelect.value);
+    }
+
+    function getLayout(bits)
+    {
+      return BIT_LAYOUTS[bits];
+    }
+
+    function getMaxAddress(bits)
+    {
+      return (1n << BigInt(bits)) - 1n;
+    }
+
+    function formatHex(value, bits)
+    {
+      const width = Math.ceil(bits / 4);
+      return "0x" + value.toString(16).padStart(width, "0");
+    }
+
+    function formatBinary(value, bits)
+    {
+      const raw = value.toString(2).padStart(bits, "0");
+      return raw.replace(/(.{4})/g, "$1 ").trim();
+    }
+
+    function formatAddressCount(bits)
+    {
+      return (1n << BigInt(bits)).toLocaleString(getLocale()) + " " + getText().stats.addresses;
+    }
+
+    function formatPercent(address, maxAddress)
+    {
+      if (maxAddress === 0n)
+      {
+        return "0.00%";
+      }
+
+      const basisPoints = Number((address * 10000n) / maxAddress) / 100;
+      return basisPoints.toFixed(2) + "%";
+    }
+
+    function offsetPercent(value, total)
+    {
+      if (total <= 0n)
+      {
+        return 0;
+      }
+
+      return Number((value * 100000n) / total) / 1000;
+    }
+
+    function clamp(value, minValue, maxValue)
+    {
+      return value < minValue ? minValue : value > maxValue ? maxValue : value;
+    }
+
+    function parseAddress(rawValue, bits)
+    {
+      const maxAddress = getMaxAddress(bits);
+      const cleaned = rawValue.trim().replaceAll("_", "").replaceAll(",", "");
+      const text = getText();
+
+      if (!cleaned)
+      {
+        return { ok: false, message: text.status.enterAddress };
+      }
+
+      let address;
+
+      try
+      {
+        if (/^0x[0-9a-f]+$/i.test(cleaned) || /^0b[01]+$/i.test(cleaned) || /^0o[0-7]+$/i.test(cleaned) || /^\d+$/.test(cleaned))
+        {
+          address = BigInt(cleaned);
+        } else
+        {
+          return { ok: false, message: text.status.notationOnly };
+        }
+      } catch (_error)
+      {
+        return { ok: false, message: text.status.parseFailed };
+      }
+
+      if (address < 0n)
+      {
+        return { ok: false, message: text.status.nonNegative };
+      }
+
+      if (address > maxAddress)
+      {
+        return {
+          ok: false,
+          message: formatTemplate(text.status.tooLarge, { bits })
+        };
+      }
+
+      return { ok: true, address };
+    }
+
+    function findRegion(address, layout)
+    {
+      for (const [key, range] of Object.entries(layout.segments))
+      {
+        const [start, end] = range;
+        if (address >= start && address <= end)
+        {
+          return { key, start, end };
+        }
+      }
+
+      return null;
+    }
+
+    function renderPresets(bits)
+    {
+      const layout = getLayout(bits);
+      const text = getText();
+      refs.presetButtons.innerHTML = "";
+
+      for (const [key, address] of layout.presets)
+      {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "pill";
+        button.textContent = text.presets[key] + ": " + formatHex(address, bits);
+        button.addEventListener("click", () =>
+        {
+          refs.addressInput.value = formatHex(address, bits);
+          renderFromInput();
+        });
+        refs.presetButtons.appendChild(button);
+      }
+    }
+
+    function renderSegmentBlocks(bits)
+    {
+      const layout = getLayout(bits);
+      const segmentOrder = ["code", "heap", "free", "stack"];
+      const segmentMap = {
+        code: refs.segmentCode,
+        heap: refs.segmentHeap,
+        free: refs.segmentFree,
+        stack: refs.segmentStack
+      };
+
+      const minHeights = {};
+
+      for (const key of segmentOrder)
+      {
+        const element = segmentMap[key];
+        const previousHeight = element.style.height;
+        element.style.height = "auto";
+        minHeights[key] = Math.max(key === "free" ? 48 : 78, element.scrollHeight + 12);
+        element.style.height = previousHeight;
+      }
+
+      const baseHeight = 520;
+      const minTotalHeight = segmentOrder.reduce((sum, key) => sum + minHeights[key], 0);
+      const targetHeight = Math.max(baseHeight, minTotalHeight);
+      refs.memoryOverview.style.height = targetHeight + "px";
+
+      const fullSize = getMaxAddress(bits) + 1n;
+      const containerHeight = targetHeight;
+
+      const rawHeights = {};
+
+      for (const key of segmentOrder)
+      {
+        const [start, end] = layout.segments[key];
+        rawHeights[key] = Number(((end - start + 1n) * BigInt(containerHeight)) / fullSize);
+      }
+
+      const spareHeight = Math.max(containerHeight - minTotalHeight, 0);
+      const weightMap = {};
+      let totalWeight = 0;
+
+      for (const key of segmentOrder)
+      {
+        const weight = Math.max(rawHeights[key] - minHeights[key], 0);
+        weightMap[key] = weight;
+        totalWeight += weight;
+      }
+
+      const displayMetrics = {
+        containerHeight,
+        segments: {}
+      };
+
+      let cursor = 0;
+
+      for (const key of segmentOrder)
+      {
+        const [start, end] = layout.segments[key];
+        let height = minHeights[key];
+        const element = segmentMap[key];
+
+        if (key === "stack")
+        {
+          height = Math.max(containerHeight - cursor, minHeights[key]);
+        } else if (spareHeight > 0 && totalWeight > 0)
+        {
+          height += Math.round((weightMap[key] / totalWeight) * spareHeight);
+        } else if (spareHeight > 0)
+        {
+          height += Math.round(spareHeight / segmentOrder.length);
+        }
+
+        element.style.top = cursor + "px";
+        element.style.height = height + "px";
+
+        displayMetrics.segments[key] = {
+          startPx: cursor,
+          endPx: cursor + height,
+          startAddress: start,
+          endAddress: end
+        };
+
+        cursor += height;
+      }
+
+      currentDisplayMetrics = displayMetrics;
+    }
+
+    function getMarkerTop(address, region)
+    {
+      if (!currentDisplayMetrics)
+      {
+        return 0;
+      }
+
+      const segmentMetrics = currentDisplayMetrics.segments[region.key];
+      const segmentSpan = segmentMetrics.endPx - segmentMetrics.startPx;
+      const addressSpan = region.end - region.start;
+
+      if (addressSpan <= 0n)
+      {
+        return segmentMetrics.startPx;
+      }
+
+      const progress = Number(((address - region.start) * 100000n) / addressSpan) / 100000;
+      return segmentMetrics.startPx + progress * segmentSpan;
+    }
+
+    function renderOverview(bits, address, region)
+    {
+      const maxAddress = getMaxAddress(bits);
+      const markerTop = getMarkerTop(address, region);
+      const text = getText();
+      const regionModel = getRegionModels()[region.key];
+      const regionSize = region.end - region.start + 1n;
+
+      refs.axisTop.textContent = formatHex(0n, bits);
+      refs.axisBottom.textContent = formatHex(maxAddress, bits);
+      refs.selectedAddressText.textContent = formatHex(address, bits);
+      refs.selectedRegionText.textContent = regionModel.label;
+      refs.regionOffsetText.textContent = formatHex(address - region.start, bits) + " " + text.overview.fromRegionStart;
+      refs.spacePercentText.textContent = formatPercent(address, maxAddress);
+      refs.regionTitle.textContent = regionModel.label;
+      refs.regionDescription.textContent = regionModel.description + " " + text.overview.regionSizePrefix + " " + regionSize.toLocaleString(getLocale()) + " " + text.overview.regionSizeSuffix;
+      refs.addressMarker.style.top = markerTop.toFixed(1) + "px";
+    }
+
+    function pseudoByte(address)
+    {
+      return Number((address * 131n + 17n) & 0xffn);
+    }
+
+    function formatSignedOffset(offset)
+    {
+      if (offset === 0n)
+      {
+        return "@+0x00";
+      }
+
+      const prefix = offset < 0n ? "-" : "+";
+      const magnitude = offset < 0n ? -offset : offset;
+      return "@" + prefix + "0x" + magnitude.toString(16).padStart(2, "0");
+    }
+
+    function formatByteOffset(offset)
+    {
+      if (offset === 0n)
+      {
+        return getText().window.yourAddrShort.replace(" ", "\u00a0");
+      }
+      const abs = offset < 0n ? -offset : offset;
+      const sign = offset < 0n ? "−" : "+";
+      return sign + abs.toString() + "\u00a0B";
+    }
+
+    function renderMemoryGrid(bits, address)
+    {
+      const maxAddress = getMaxAddress(bits);
+      const totalCells = 64n;
+      const halfWindow = 32n;
+      let start = address >= halfWindow ? address - halfWindow : 0n;
+
+      if (start + totalCells - 1n > maxAddress)
+      {
+        start = maxAddress >= totalCells - 1n ? maxAddress - totalCells + 1n : 0n;
+      }
+
+      const end = clamp(start + totalCells - 1n, 0n, maxAddress);
+      const startHex = formatHex(start, bits);
+      const endHex = formatHex(end, bits);
+      refs.windowRangeLabel.innerHTML = '<span class="range-label">' + getText().window.showing + '</span><span class="address-badge">' + startHex + '</span><span class="separator">' + getText().window.to + '</span><span class="address-badge">' + endHex + '</span>';
+      refs.memoryGrid.innerHTML = "";
+
+      const fragment = document.createDocumentFragment();
+      let selectedCellPosition = null;
+      const bytesPerWord = bits / 8;
+
+      for (let index = 0n; index <= end - start; index += 1n)
+      {
+        const cellAddress = start + index;
+        const offset = cellAddress - address;
+        const cell = document.createElement("button");
+        cell.type = "button";
+        let cellClass = "memory-cell";
+        if (cellAddress >= address && cellAddress < address + BigInt(bytesPerWord))
+        {
+          cellClass += " selected";
+          if (cellAddress === address)
+          {
+            selectedCellPosition = Number(index);
+          }
+        }
+        if (index > 0n && index % 8n === 0n)
+        {
+          cellClass += " group-boundary";
+        }
+        cell.className = cellClass;
+        const offsetLabel = formatByteOffset(offset);
+        const offsetSpan = offset === 0n ? "" : '<span class="offset">' + offsetLabel + '</span>';
+        cell.innerHTML = [
+          offsetSpan,
+          '<span class="value">' + pseudoByte(cellAddress).toString(16).padStart(2, "0") + '</span>',
+          '<span class="address">' + formatHex(cellAddress, bits) + '</span>'
+        ].join("");
+        cell.addEventListener("click", () =>
+        {
+          refs.addressInput.value = formatHex(cellAddress, bits);
+          renderFromInput();
+        });
+        fragment.appendChild(cell);
+      }
+
+      refs.memoryGrid.appendChild(fragment);
+
+      if (selectedCellPosition !== null)
+      {
+        const overlay = document.createElement("div");
+        overlay.className = "memory-grid-overlay";
+        const boundary = document.createElement("div");
+        boundary.className = "address-boundary";
+        boundary.textContent = getText().window.yourAddress + " (" + bits + "-bit)";
+        const cellWidth = 42;
+        const gap = 8;
+        const cellSize = cellWidth + gap;
+        const boundaryWidth = bytesPerWord * cellSize - gap;
+        const leftOffset = selectedCellPosition * cellSize;
+        boundary.style.left = leftOffset + "px";
+        boundary.style.width = boundaryWidth + "px";
+        boundary.style.transform = "translateY(-100%)";
+        overlay.appendChild(boundary);
+        refs.memoryGrid.appendChild(overlay);
+      }
+    }
+
+    function renderBinary(bits, address)
+    {
+      refs.binaryValue.textContent = formatBinary(address, bits);
+    }
+
+    function setStatus(message, isError)
+    {
+      refs.statusMessage.textContent = message;
+      refs.statusMessage.classList.toggle("error", Boolean(isError));
+    }
+
+    function renderStats(bits)
+    {
+      const text = getText();
+      refs.maxAddressValue.textContent = formatHex(getMaxAddress(bits), bits);
+      refs.spaceSizeValue.textContent = formatAddressCount(bits);
+      refs.memoryWidthNote.innerHTML = text.stats.currentWidth + ' <strong>' + bits + '-bit</strong> ' + text.stats.virtualAddresses;
+    }
+
+    function renderAddress(bits, address)
+    {
+      const layout = getLayout(bits);
+      const region = findRegion(address, layout);
+
+      if (!region)
+      {
+        setStatus(getText().status.outsideRegion, true);
+        return;
+      }
+
+      currentAddress = address;
+      renderStats(bits);
+      renderSegmentBlocks(bits);
+      renderOverview(bits, address, region);
+      renderMemoryGrid(bits, address);
+      renderBinary(bits, address);
+      setStatus(formatTemplate(getText().status.mappedTo, { region: getRegionModels()[region.key].label }), false);
+    }
+
+    function renderFromInput()
+    {
+      const bits = getBits();
+      const parsed = parseAddress(refs.addressInput.value, bits);
+
+      if (!parsed.ok)
+      {
+        setStatus(parsed.message, true);
+        return;
+      }
+
+      renderAddress(bits, parsed.address);
+    }
+
+    function randomBigInt(bits)
+    {
+      const maxAddress = getMaxAddress(bits);
+      const values = new Uint32Array(2);
+      crypto.getRandomValues(values);
+      const raw = (BigInt(values[0]) << 32n) | BigInt(values[1]);
+      return raw & maxAddress;
+    }
+
+    function resetForBitWidth()
+    {
+      const bits = getBits();
+      const defaultAddress = getLayout(bits).defaultAddress;
+      refs.addressInput.value = formatHex(defaultAddress, bits);
+      renderPresets(bits);
+      renderAddress(bits, defaultAddress);
+    }
+
+    function switchLanguage(language)
+    {
+      currentLanguage = language;
+      applyStaticText();
+      renderPresets(getBits());
+      renderAddress(getBits(), currentAddress);
+    }
+
+    refs.visualizeButton.addEventListener("click", renderFromInput);
+    refs.randomButton.addEventListener("click", () =>
+    {
+      const bits = getBits();
+      const address = randomBigInt(bits);
+      refs.addressInput.value = formatHex(address, bits);
+      renderAddress(bits, address);
+    });
+    refs.bitWidthSelect.addEventListener("change", resetForBitWidth);
+    refs.addressInput.addEventListener("keydown", (event) =>
+    {
+      if (event.key === "Enter")
+      {
+        renderFromInput();
+      }
+    });
+
+    refs.langButtonEn.addEventListener("click", () =>
+    {
+      switchLanguage("en");
+    });
+
+    refs.langButtonDe.addEventListener("click", () =>
+    {
+      switchLanguage("de");
+    });
+
+    applyStaticText();
+    resetForBitWidth();
+  </script>
+</body>
+
+</html>
