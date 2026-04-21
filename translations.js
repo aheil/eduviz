@@ -169,7 +169,7 @@ window.TRANSLATIONS = {
     },
     overview: {
       stackLabel: "Stack",
-      stackText: "Funktionsaufrufe, Rücksprungadressen und lokale Variablen. Wächst ueblicherweise negativ.",
+      stackText: "Funktionsaufrufe, Rücksprungadressen und lokale Variablen. Wächst üblicherweise negativ.",
       freeLabel: "Freier Bereich",
       freeText: "Platz zwischen Stack und Heap.",
       heapLabel: "Heap",
@@ -230,7 +230,7 @@ window.TRANSLATIONS = {
       notationOnly: "Verwenden Sie nur hexadezimale, dezimale oder binäre Schreibweise.",
       parseFailed: "Diese Adresse konnte nicht gelesen werden.",
       nonNegative: "Adressen dürfen nicht negativ sein.",
-      tooLarge: "Diese Adresse ist groesser als der ausgewählte {bits}-Bit-Adressraum.",
+      tooLarge: "Diese Adresse ist grösser als der ausgewählte {bits}-Bit-Adressraum.",
       outsideRegion: "Die Adresse liegt im Modell, aber ausserhalb eines benannten Lehrbereichs.",
       mappedTo: "Adresse liegt in {region}."
     }
