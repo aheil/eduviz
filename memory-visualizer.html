@@ -5,6 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Memory Map Visualizer</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
   <style>
     :root {
       --paper: #f6f0e3;
@@ -71,6 +72,41 @@
       box-shadow: var(--shadow);
       backdrop-filter: blur(10px);
       animation: rise 500ms ease both;
+    }
+
+    .page-footer {
+      margin-top: 18px;
+      padding: 14px 18px 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 0.92rem;
+      letter-spacing: 0.01em;
+    }
+
+    .footer-note {
+      font-size: 0.78rem;
+      color: #6c757d;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .footer-links {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .footer-link {
+      font-size: 1rem;
+      line-height: 1;
+      text-decoration: none;
     }
 
     .hero {
@@ -967,6 +1003,36 @@
         </div>
       </section>
     </section>
+
+    <footer class="card page-footer" aria-label="Page footer">
+      <small class="footer-note">
+        <i class="fa-solid fa-code"></i> with <i class="fa-solid fa-heart"></i>
+        by <strong>Prof. Andreas Heil</strong>
+      </small>
+
+      <div class="footer-links">
+        <a class="footer-link" href="mailto:andreas.heil@hs-heilbronn.de" style="color: #6c757d"
+          onmouseover="this.style.color='#db4437'" onmouseout="this.style.color='#6c757d'">
+          <i class="fa-solid fa-envelope"></i>
+        </a>
+        <a class="footer-link" href="https://www.github.com/aheil" style="color: #6c757d"
+          onmouseover="this.style.color='#333333'" onmouseout="this.style.color='#6c757d'">
+          <i class="fa-brands fa-github"></i>
+        </a>
+        <a class="footer-link" href="https://www.linkedin.com/in/aheil" style="color: #6c757d"
+          onmouseover="this.style.color='#007bb5'" onmouseout="this.style.color='#6c757d'">
+          <i class="fa-brands fa-linkedin-in"></i>
+        </a>
+        <a class="footer-link" href="https://www.twitch.tv/profaheil" style="color: #6c757d"
+          onmouseover="this.style.color='#6441a5'" onmouseout="this.style.color='#6c757d'">
+          <i class="fa-brands fa-twitch"></i>
+        </a>
+        <a class="footer-link" href="https://www.youtube.com/c/AndreasHeil" style="color: #6c757d"
+          onmouseover="this.style.color='#ff0000'" onmouseout="this.style.color='#6c757d'">
+          <i class="fa-brands fa-youtube"></i>
+        </a>
+      </div>
+    </footer>
   </main>
 
   <script src="./translations.js"></script>
@@ -1096,7 +1162,7 @@
       binaryValue: document.getElementById("binaryValue")
     };
 
-    let currentLanguage = "en";
+    let currentLanguage = (new URLSearchParams(window.location.search).get("lang") === "de") ? "de" : "en";
     let currentAddress = BIT_LAYOUTS[32].defaultAddress;
     let currentDisplayMetrics = null;
 
@@ -1174,7 +1240,7 @@
       refs.bitNoteTitle.textContent = text.overview.bitNoteTitle;
       refs.bitNoteText.innerHTML = text.overview.bitNoteText;
       refs.windowTitle.textContent = text.window.title;
-      refs.windowDescription.textContent = text.window.description;
+      refs.windowDescription.textContent = formatTemplate(text.window.description, { bits: getBits() });
       refs.binaryTitle.textContent = text.binary.title;
       refs.binaryDescription.textContent = text.binary.description;
       refs.langButtonEn.classList.toggle("active", currentLanguage === "en");
@@ -1585,6 +1651,7 @@
       }
 
       currentAddress = address;
+      refs.windowDescription.textContent = formatTemplate(getText().window.description, { bits });
       renderStats(bits);
       renderSegmentBlocks(bits);
       renderOverview(bits, address, region);
@@ -1628,6 +1695,9 @@
     function switchLanguage(language)
     {
       currentLanguage = language;
+      const url = new URL(window.location.href);
+      url.searchParams.set("lang", language);
+      history.replaceState(null, "", url.toString());
       applyStaticText();
       renderPresets(getBits());
       renderAddress(getBits(), currentAddress);

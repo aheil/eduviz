@@ -1,11 +1,11 @@
 window.TRANSLATIONS = {
   en: {
-    pageTitle: "Memory Map Visualizer",
+    pageTitle: "Memory Visualizer",
     htmlLang: "en",
     hero: {
-      title: "Virtual Memory Map Visualizer",
+      title: "Virtual Memory Visualizer",
       subtitle: "Prof. Andreas Heil, Heilbronn University of Applied Sciences",
-      intro1: "Explore how an address fits into a simplified process memory layout inspired by classic operating-systems diagrams: <span class=\"mono\">code</span>, <span class=\"mono\">heap</span>, free space, and <span class=\"mono\">stack</span>.",
+      intro1: "Visualisation how adresses fit into a simplified process memory layout based on <span class=\"mono\">code</span>, <span class=\"mono\">heap</span>, free space, and <span class=\"mono\">stack</span>.",
       intro2: "Pick <span class=\"mono\">16-bit</span>, <span class=\"mono\">32-bit</span>, or <span class=\"mono\">64-bit</span>, type an address, and the page will highlight where that address lands in both the full address space and a local byte-level view."
     },
     lang: {
@@ -15,7 +15,7 @@ window.TRANSLATIONS = {
       switchToGerman: "Switch to German"
     },
     badges: {
-      teachingModelTitle: "Teaching Model",
+      teachingModelTitle: "Model",
       teachingModelValue: "Process view of memory",
       inputTitle: "Input",
       inputValue: "Hex, decimal, or binary",
@@ -73,7 +73,7 @@ window.TRANSLATIONS = {
     },
     window: {
       title: "Local Byte Window",
-      description: "This shows 64 consecutive bytes in memory, centered on your selected address. The offset tells you how many bytes away each cell is from your address. Click any cell to jump to that address.",
+      description: "This shows {bits} consecutive bytes in memory, centered on your selected address. The offset tells you how many bytes away each cell is from your address. Click any cell to jump to that address.",
       showing: "Showing:",
       to: "to",
       yourAddress: "YOUR ADDRESS",
@@ -121,10 +121,10 @@ window.TRANSLATIONS = {
     pageTitle: "Speicherabbild-Visualizer",
     htmlLang: "de",
     hero: {
-      title: "Visualizer fuer virtuelle Speicherabbilder",
+      title: "Virtual Memory Visualizer",
       subtitle: "Prof. Andreas Heil, Hochschule Heilbronn",
-      intro1: "Erkunden Sie, wie eine Adresse in ein vereinfachtes Prozess-Speicherlayout passt, das von klassischen Betriebssystem-Diagrammen inspiriert ist: <span class=\"mono\">Code</span>, <span class=\"mono\">Heap</span>, freier Bereich und <span class=\"mono\">Stack</span>.",
-      intro2: "Waehlen Sie <span class=\"mono\">16-Bit</span>, <span class=\"mono\">32-Bit</span> oder <span class=\"mono\">64-Bit</span>, geben Sie eine Adresse ein, und die Seite markiert, wo diese Adresse sowohl im gesamten Adressraum als auch in der lokalen Byte-Ansicht liegt."
+      intro1: "Darstellung von Adressen in einem vereinfachten Prozess-Speicherlayout basierend auf <span class=\"mono\">Code</span>, <span class=\"mono\">Heap</span>, freier Bereich und <span class=\"mono\">Stack</span>.",
+      intro2: "Wählen Sie <span class=\"mono\">16-Bit</span>, <span class=\"mono\">32-Bit</span> oder <span class=\"mono\">64-Bit</span>. Geben Sie eine Adresse ein, und die Seite markiert, wo diese Adresse sowohl im gesamten Adressraum als auch in der detaillierten Byte-Ansicht liegt."
     },
     lang: {
       english: "Englisch",
@@ -133,90 +133,90 @@ window.TRANSLATIONS = {
       switchToGerman: "Zu Deutsch wechseln"
     },
     badges: {
-      teachingModelTitle: "Lehrmodell",
-      teachingModelValue: "Prozesssicht auf Speicher",
+      teachingModelTitle: "Modell",
+      teachingModelValue: "Virtueller Adressraum im Speicher",
       inputTitle: "Eingabe",
-      inputValue: "Hex, dezimal oder binaer",
+      inputValue: "Hex, dezimal oder binär",
       zoomTitle: "Zoom",
-      zoomValue: "Lokales Byte-Fenster"
+      zoomValue: "Detail Byte-Fenster"
     },
     legend: {
       code: "Code / Text",
       heap: "Heap",
-      free: "Freier Bereich",
+      free: "Verfügbarer Speicher",
       stack: "Stack"
     },
     controls: {
       title: "Steuerung",
-      description: "Geben Sie eine Adresse ein und springen Sie dorthin. Das Feld akzeptiert Werte wie <span class=\"mono\">0x7fff</span>, <span class=\"mono\">1024</span> oder <span class=\"mono\">0b1010</span>.",
-      addressSize: "Adressgroesse",
+      description: "Geben Sie eine Adresse ein. Der Zeiger springt an diese Adresse. Das Feld akzeptiert Werte wie <span class=\"mono\">0x7fff</span>, <span class=\"mono\">1024</span> oder <span class=\"mono\">0b1010</span>.",
+      addressSize: "Adressgrösse",
       address: "Adresse",
       visualize: "Adresse anzeigen",
       random: "Zufallsadresse",
-      quickExamples: "Schnellbeispiele"
+      quickExamples: "Schnellzugriff"
     },
     callout: {
       title: "Diagramm lesen",
       p1: "Niedrige Adressen liegen oben. Hohe Adressen liegen unten, wo sich in diesem vereinfachten Modell der Stack befindet.",
-      p2: "Reale Systeme sind komplexer, aber dieses Layout zeigt gut, warum der Heap nach oben waechst und der Stack nach unten."
+      p2: "Reale Systeme sind komplexer. Dieses Layout zeigt warum der Heap positiv und der Stack negativ wächst."
     },
     stats: {
       maxAddress: "Maximale Adresse",
-      addressSpaceSize: "Groesse des Adressraums",
+      addressSpaceSize: "Grösse des Adressraums",
       currentWidth: "Aktuelle Breite:",
       virtualAddresses: "virtuelle Adressen",
       addresses: "Adressen"
     },
     overview: {
       stackLabel: "Stack",
-      stackText: "Funktionsaufrufe, Ruecksprungadressen und lokale Variablen. Waechst ueblicherweise nach unten.",
+      stackText: "Funktionsaufrufe, Rücksprungadressen und lokale Variablen. Wächst ueblicherweise negativ.",
       freeLabel: "Freier Bereich",
       freeText: "Platz zwischen Stack und Heap.",
       heapLabel: "Heap",
-      heapText: "Dynamisch reservierter Speicher. Waechst ueblicherweise nach oben.",
+      heapText: "Dynamisch reservierter Speicher. Wächst üblicherweise positiv.",
       codeLabel: "Code",
-      codeText: "Programm-Instruktionen und statische Daten am unteren Ende des Speichers.",
-      selectedAddressMarker: "Ausgewaehlte Adresse",
-      title: "Ueberblick",
-      description: "Die Markierung zeigt, wo die ausgewaehlte Adresse im Prozess-Adressraum liegt, mit niedrigen Adressen oben und hohen Adressen unten.",
-      selectedAddress: "Ausgewaehlte Adresse",
+      codeText: "Programminstruktionen und statische Daten am Anfang des Adressraums.",
+      selectedAddressMarker: "Ausgewählte Adresse",
+      title: "Überblick",
+      description: "Die Markierung zeigt, wo die ausgewählte Adresse im Prozess-Adressraum liegt, mit niedrigen Adressen oben und hohen Adressen unten.",
+      selectedAddress: "Ausgewählte Adresse",
       region: "Bereich",
       offsetInRegion: "Offset im Bereich",
-      percentThroughSpace: "Anteil im Adressraum",
+      percentThroughSpace: "Lage im Adressraum",
       bitNoteTitle: "64-Bit-Hinweis",
-      bitNoteText: "Fuer Lehrzwecke behandelt diese Seite <span class=\"mono\">64-Bit</span> als sehr grossen virtuellen Adressraum. Reale Prozessoren verwenden oft nur einen Teil aller moeglichen 64-Bit-Adressen.",
+      bitNoteText: "Für Lehrzwecke behandelt diese Seite <span class=\"mono\">64-Bit</span> als sehr grossen virtuellen Adressraum. Reale Prozessoren verwenden oft nur einen Teil aller möglichen 64-Bit-Adressen.",
       fromRegionStart: "ab Bereichsanfang",
-      regionSizePrefix: "Bereichsgroesse in diesem Modell:",
+      regionSizePrefix: "Bereichsgrösse in diesem Modell:",
       regionSizeSuffix: "Adressen."
     },
     window: {
-      title: "Lokales Byte-Fenster",
-      description: "Dies zeigt 64 aufeinanderfolgende Bytes im Speicher, zentriert um Ihre ausgewaehlte Adresse. Der Offset zeigt, wie viele Bytes jede Zelle von Ihrer Adresse entfernt ist. Klicken Sie auf eine Zelle, um zu dieser Adresse zu springen.",
+      title: "Detail Byte-Fenster",
+      description: "Dies zeigt {bits} aufeinanderfolgende Bytes im Speicher, zentriert um die ausgewählte Adresse. Der Offset zeigt, wie viele Bytes jede Zelle von Ihrer Adresse entfernt ist. Klicken Sie auf eine Zelle, um zu dieser Adresse zu springen.",
       showing: "Angezeigt:",
       to: "bis",
       yourAddress: "IHRE ADRESSE",
       yourAddrShort: "IHRE ADR."
     },
     binary: {
-      title: "Binaeransicht",
-      description: "Jede Adresse ist letztlich nur eine Binaerzahl. Groessere Adressbreiten ermoeglichen mehr eindeutige Adressen."
+      title: "Binäransicht",
+      description: "Jede Adresse ist letztlich nur eine Binärzahl. Grössere Adressbreiten ermöglichen mehr eindeutige Adressen."
     },
     regions: {
       code: {
         label: "Code- / Textsegment",
-        description: "Dieser Bereich repraesentiert Programminstruktionen und feste Daten, die im klassischen Prozess-Speicherdiagramm an niedrigen Adressen liegen."
+        description: "Dieser Bereich repräsentiert Programminstruktionen und statische Daten, die im klassischen Prozess-Speicherdiagramm an niedrigen Adressen liegen."
       },
       heap: {
         label: "Heap",
-        description: "Der Heap wird fuer dynamische Speicherbelegung verwendet. Wenn ein Programm waehrend der Laufzeit Speicher anfordert, waechst der Heap meist nach oben in den freien Bereich."
+        description: "Der Heap wird für dynamische Speicherbelegung verwendet. Wenn ein Programm während der Laufzeit Speicher anfordert, wächst der Heap positiv in den freien Bereich."
       },
       free: {
         label: "Freier Bereich",
-        description: "Dieser Bereich ist momentan ungenutzt. Im klassischen Modell trennt er den nach oben wachsenden Heap vom nach unten wachsenden Stack."
+        description: "Dieser Bereich ist momentan ungenutzt. Im klassischen Modell trennt er den positiv wachsenden Heap vom negativ wachsenden Stack."
       },
       stack: {
         label: "Stack",
-        description: "Der Stack speichert lokale Variablen, Ruecksprungadressen und Aufrufrahmen. In diesem Lehrmodell liegt er bei hohen Adressen und waechst nach unten."
+        description: "Der Stack speichert u.A. Rücksprungadressen und lokale Variablen. In diesem vereinfachten Model liegt er bei einer hohen Adresse und wächst negativ."
       }
     },
     presets: {
@@ -227,10 +227,10 @@ window.TRANSLATIONS = {
     },
     status: {
       enterAddress: "Geben Sie zuerst eine Adresse ein.",
-      notationOnly: "Verwenden Sie nur hexadezimale, dezimale oder binaere Schreibweise.",
+      notationOnly: "Verwenden Sie nur hexadezimale, dezimale oder binäre Schreibweise.",
       parseFailed: "Diese Adresse konnte nicht gelesen werden.",
-      nonNegative: "Adressen duerfen nicht negativ sein.",
-      tooLarge: "Diese Adresse ist groesser als der ausgewaehlte {bits}-Bit-Adressraum.",
+      nonNegative: "Adressen dürfen nicht negativ sein.",
+      tooLarge: "Diese Adresse ist groesser als der ausgewählte {bits}-Bit-Adressraum.",
       outsideRegion: "Die Adresse liegt im Modell, aber ausserhalb eines benannten Lehrbereichs.",
       mappedTo: "Adresse liegt in {region}."
     }
