@@ -115,6 +115,84 @@ window.TRANSLATIONS = {
       tooLarge: "That address is larger than the selected {bits}-bit address space.",
       outsideRegion: "The address is inside the model, but outside a named teaching region.",
       mappedTo: "Address mapped to {region}."
+    },
+    freeList: {
+      pageTitle: "Free List Visualizer",
+      hero: {
+        title: "Free List Visualizer",
+        intro1: "Interactive free-list allocation and compaction behavior.",
+        intro2: "Allocate blocks into selected gaps, trigger allocation errors on insufficient hole size, remove blocks, and manually compact memory to demonstrate defragmentation."
+      },
+      lang: {
+        english: "English",
+        german: "German"
+      },
+      badges: {
+        modelTitle: "Model",
+        modelValue: "Free List ",
+        heapTitle: "Heap Size",
+        goalTitle: "Teaching Goal",
+        goalValue: "Fragmentation",
+        heapUnits: "units"
+      },
+      legend: {
+        allocated: "Allocated Block",
+        free: "Free Hole (selectable)"
+      },
+      controls: {
+        title: "Controls",
+        description: "Choose a free hole, then allocate a block into that exact position. This makes free-list placement decisions visible and discussable in class.",
+        elementName: "Element Name",
+        elementSize: "Element Size (units)",
+        selectedHole: "Selected Free Hole",
+        allocate: "Allocate in selected Hole",
+        reset: "Reset Demo",
+        defragment: "Defragment (Manual)"
+      },
+      callout: {
+        title: "How to use:",
+        step1: "1) Create fragmentation by adding and removing blocks.",
+        step2: "2) Try allocating into too-small holes to trigger visible allocator errors.",
+        step3: "3) Trigger defragmentation manually and compare hole count before and after."
+      },
+      stats: {
+        freeUnits: "Free Units",
+        largestHole: "Largest Hole",
+        holeCount: "Hole Count",
+        externalFragmentation: "External Fragmentation"
+      },
+      heap: {
+        title: "Heap Map",
+        description: "Address range is shown left to right. Click any free segment to select where the next allocation should land."
+      },
+      panels: {
+        freeList: "Free List",
+        allocatedElements: "Allocated Elements"
+      },
+      freeListUi: {
+        noHoleAvailable: "No free hole available",
+        noHolesLeft: "No holes left. Memory is full.",
+        holeLabel: "Hole",
+        sizeLabel: "size"
+      },
+      allocationList: {
+        noAllocatedElements: "No allocated elements.",
+        idLabel: "id",
+        startLabel: "start",
+        sizeLabel: "size",
+        endLabel: "end",
+        remove: "Remove"
+      },
+      status: {
+        selectedHole: "Selected hole {hole}.",
+        invalidHole: "Please select a valid free hole first.",
+        invalidSize: "Size must be a positive integer.",
+        allocationTooSmall: "Allocation error: selected hole is too small (needs {needed}, has {available}).",
+        allocated: "Allocated {name} in hole start={start} with size={size}.",
+        removed: "Removed {name}. New free hole(s) created.",
+        defragmented: "Defragmentation complete: allocated blocks compacted toward lower addresses.",
+        reset: "Demo reset. Select a hole and allocate."
+      }
     }
   },
   de: {
@@ -233,6 +311,84 @@ window.TRANSLATIONS = {
       tooLarge: "Diese Adresse ist grösser als der ausgewählte {bits}-Bit-Adressraum.",
       outsideRegion: "Die Adresse liegt im Modell, aber ausserhalb eines benannten Lehrbereichs.",
       mappedTo: "Adresse liegt in {region}."
+    },
+    freeList: {
+      pageTitle: "Free-List-Visualizer",
+      hero: {
+        title: "Free-List-Visualizer",
+        intro1: "Interaktive Free-List-Allokation und Defragmentierung.",
+        intro2: "Allokieren Sie Blöcke in ausgewählte Lücken, erzeugen Sie Allokationsfehler bei zu kleinen Lücken, entfernen Sie Blöcke und starten Sie die Defragmentierung."
+      },
+      lang: {
+        english: "Englisch",
+        german: "Deutsch"
+      },
+      badges: {
+        modelTitle: "Modell",
+        modelValue: "Free List",
+        heapTitle: "Heap-Grösse",
+        goalTitle: "Lehrziel",
+        goalValue: "Fragmentierung",
+        heapUnits: "Einheiten"
+      },
+      legend: {
+        allocated: "Allokierter Block",
+        free: "Freie Lücke (wählbar)"
+      },
+      controls: {
+        title: "Steuerung",
+        description: "Wählen Sie zuerst eine freie Lücke und allokieren Sie dann einen Block genau dort. So werden Free-List-Platzierungsentscheidungen im Unterricht sichtbar.",
+        elementName: "Elementname",
+        elementSize: "Elementgrösse (Einheiten)",
+        selectedHole: "Ausgewählte freie Lücke",
+        allocate: "In ausgewählter Lücke allokieren",
+        reset: "Demo zurücksetzen",
+        defragment: "Defragmentieren (manuell)"
+      },
+      callout: {
+        title: "Einsatz in der Vorlesung",
+        step1: "1) Erzeugen Sie Fragmentierung durch ungleichmässiges Hinzufügen und Entfernen von Blöcken.",
+        step2: "2) Versuchen Sie in zu kleine Lücken zu allokieren, um sichtbare Allokationsfehler zu zeigen.",
+        step3: "3) Starten Sie die Defragmentierung manuell und vergleichen Sie die Anzahl der Lücken davor und danach."
+      },
+      stats: {
+        freeUnits: "Freie Einheiten",
+        largestHole: "Grösste Lücke",
+        holeCount: "Anzahl Lücken",
+        externalFragmentation: "Externe Fragmentierung"
+      },
+      heap: {
+        title: "Heap-Karte",
+        description: "Der Adressbereich wird von links nach rechts gezeigt. Klicken Sie auf ein freies Segment, um die Position für die nächste Allokation zu wählen."
+      },
+      panels: {
+        freeList: "Free List",
+        allocatedElements: "Allokierte Elemente"
+      },
+      freeListUi: {
+        noHoleAvailable: "Keine freie Lücke verfügbar",
+        noHolesLeft: "Keine Lücken mehr. Der Speicher ist voll.",
+        holeLabel: "Lücke",
+        sizeLabel: "Grösse"
+      },
+      allocationList: {
+        noAllocatedElements: "Keine allokierten Elemente.",
+        idLabel: "ID",
+        startLabel: "Start",
+        sizeLabel: "Grösse",
+        endLabel: "Ende",
+        remove: "Entfernen"
+      },
+      status: {
+        selectedHole: "Lücke {hole} ausgewählt.",
+        invalidHole: "Bitte wählen Sie zuerst eine gültige freie Lücke.",
+        invalidSize: "Die Grösse muss eine positive ganze Zahl sein.",
+        allocationTooSmall: "Allokationsfehler: Ausgewählte Lücke ist zu klein (benötigt {needed}, hat {available}).",
+        allocated: "{name} wurde in Lücke start={start} mit Grösse={size} allokiert.",
+        removed: "{name} entfernt. Neue freie Lücke(n) entstanden.",
+        defragmented: "Defragmentierung abgeschlossen: allokierte Blöcke wurden zu niedrigeren Adressen verschoben.",
+        reset: "Demo zurückgesetzt. Wählen Sie eine Lücke und allokieren Sie."
+      }
     }
   }
 };

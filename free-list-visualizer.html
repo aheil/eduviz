@@ -1,0 +1,1214 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Free List Visualizer</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <style>
+    :root {
+      --paper: #f6f0e3;
+      --paper-strong: #efe3c8;
+      --ink: #1e2d3d;
+      --muted: #52606d;
+      --border: rgba(30, 45, 61, 0.16);
+      --panel: rgba(255, 252, 246, 0.78);
+      --shadow: 0 18px 42px rgba(26, 41, 55, 0.12);
+      --code: #3f7d6d;
+      --heap: #cc6d38;
+      --free: #d5c49b;
+      --stack: #8a4051;
+      --accent: #1f5c7a;
+      --accent-soft: rgba(31, 92, 122, 0.14);
+      --highlight: #ffd76c;
+      --ok: #2f6f5e;
+      --error: #b4412e;
+      --radius: 18px;
+      --mono: Consolas, "Courier New", monospace;
+      --body: "Trebuchet MS", "Gill Sans", sans-serif;
+      --display: "Palatino Linotype", "Book Antiqua", serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: var(--body);
+      color: var(--ink);
+      background:
+        radial-gradient(circle at top left, rgba(202, 128, 72, 0.16), transparent 28%),
+        radial-gradient(circle at top right, rgba(31, 92, 122, 0.18), transparent 26%),
+        linear-gradient(180deg, #fbf7ef 0%, #f4ecdd 48%, #efe4d1 100%);
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(30, 45, 61, 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(30, 45, 61, 0.03) 1px, transparent 1px);
+      background-size: 24px 24px;
+      mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.65), transparent 92%);
+    }
+
+    .page {
+      width: min(1280px, calc(100vw - 24px));
+      margin: 0 auto;
+      padding: 22px 0 28px;
+    }
+
+    .hero,
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+      animation: rise 500ms ease both;
+    }
+
+    .page-footer {
+      margin-top: 18px;
+      padding: 14px 18px 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 0.92rem;
+      letter-spacing: 0.01em;
+    }
+
+    .footer-note {
+      font-size: 0.78rem;
+      color: #6c757d;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .footer-links {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .footer-link {
+      font-size: 1rem;
+      line-height: 1;
+      text-decoration: none;
+    }
+
+    .lang-header {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      padding: 10px 0 10px;
+      margin-bottom: 6px;
+    }
+
+    .language-switcher {
+      display: inline-flex;
+      gap: 8px;
+    }
+
+    .lang-button {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(30, 45, 61, 0.14);
+      background: rgba(255, 255, 255, 0.88);
+      color: var(--ink);
+      box-shadow: none;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    .lang-button.active {
+      background: linear-gradient(135deg, #215f7c, #19455a);
+      color: #fffdf8;
+      box-shadow: 0 10px 24px rgba(31, 92, 122, 0.18);
+    }
+
+    .flag-chip {
+      display: inline-grid;
+      width: 18px;
+      height: 12px;
+      border-radius: 3px;
+      overflow: hidden;
+      border: 1px solid rgba(30, 45, 61, 0.18);
+      flex-shrink: 0;
+    }
+
+    .flag-chip.en {
+      background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 36"><rect width="60" height="36" fill="%23012169"/><path d="M0,0 L60,36 M60,0 L0,36" stroke="%23fff" stroke-width="12"/><path d="M30,0 V36 M0,18 H60" stroke="%23fff" stroke-width="12"/><path d="M0,0 L60,36 M60,0 L0,36" stroke="%23c8102e" stroke-width="7"/><path d="M30,0 V36 M0,18 H60" stroke="%23c8102e" stroke-width="7"/></svg>') no-repeat center/cover;
+    }
+
+    .flag-chip.de {
+      background: linear-gradient(180deg, #1f2023 0 33%, #b53c30 33% 66%, #dfb84f 66% 100%);
+    }
+
+    .hero {
+      padding: 24px;
+      margin-bottom: 18px;
+      display: grid;
+      grid-template-columns: 1.6fr 1fr;
+      gap: 20px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      inset: auto -60px -80px auto;
+      width: 220px;
+      height: 220px;
+      background: radial-gradient(circle, rgba(31, 92, 122, 0.18), transparent 70%);
+      filter: blur(4px);
+    }
+
+    h1,
+    h2,
+    h3 {
+      margin: 0;
+      font-family: var(--display);
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    h1 {
+      font-size: clamp(1.9rem, 3vw, 3rem);
+      line-height: 1.05;
+      margin-bottom: 10px;
+    }
+
+    h2 {
+      font-size: 1.35rem;
+      margin-bottom: 12px;
+    }
+
+    p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .hero p+p {
+      margin-top: 10px;
+    }
+
+    .bit-badge-row,
+    .legend,
+    .stat-grid,
+    .meta-grid,
+    .free-list,
+    .allocation-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .bit-badge,
+    .legend-item,
+    .stat,
+    .meta,
+    .chip {
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 8px 12px;
+      background: rgba(255, 255, 255, 0.58);
+      color: var(--ink);
+    }
+
+    .bit-badge strong,
+    .stat strong,
+    .meta strong {
+      display: block;
+      font-size: 0.86rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .bit-badge span,
+    .stat span,
+    .meta span {
+      display: block;
+      margin-top: 4px;
+      font-family: var(--mono);
+      font-size: 0.96rem;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(320px, 390px) minmax(0, 1fr);
+      gap: 18px;
+    }
+
+    .card {
+      padding: 18px;
+    }
+
+    .controls {
+      display: grid;
+      gap: 16px;
+      align-content: start;
+    }
+
+    .field-grid {
+      display: grid;
+      gap: 12px;
+    }
+
+    .label-title {
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    label {
+      display: grid;
+      gap: 6px;
+      font-size: 0.94rem;
+      color: var(--ink);
+    }
+
+    input,
+    select,
+    button {
+      font: inherit;
+      color: inherit;
+    }
+
+    input,
+    select {
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid rgba(30, 45, 61, 0.18);
+      background: rgba(255, 255, 255, 0.9);
+      padding: 12px 14px;
+      transition: border-color 160ms ease, box-shadow 160ms ease;
+    }
+
+    input:focus,
+    select:focus {
+      outline: none;
+      border-color: rgba(31, 92, 122, 0.8);
+      box-shadow: 0 0 0 4px rgba(31, 92, 122, 0.12);
+    }
+
+    button {
+      border: 0;
+      border-radius: 12px;
+      padding: 11px 14px;
+      background: linear-gradient(135deg, #215f7c, #19455a);
+      color: #fffdf8;
+      cursor: pointer;
+      box-shadow: 0 10px 24px rgba(31, 92, 122, 0.18);
+      transition: transform 160ms ease, box-shadow 160ms ease;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 14px 28px rgba(31, 92, 122, 0.22);
+    }
+
+    button.secondary {
+      background: rgba(255, 255, 255, 0.9);
+      color: var(--ink);
+      border: 1px solid rgba(30, 45, 61, 0.15);
+      box-shadow: none;
+    }
+
+    .button-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .status {
+      min-height: 22px;
+      font-size: 0.92rem;
+      color: var(--ok);
+    }
+
+    .status.error {
+      color: var(--error);
+    }
+
+    .helper {
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    .visuals {
+      display: grid;
+      gap: 18px;
+    }
+
+    .memory-lane {
+      position: relative;
+      min-height: 120px;
+      border: 1px solid rgba(30, 45, 61, 0.12);
+      border-radius: 16px;
+      overflow: hidden;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.8), rgba(246, 240, 227, 0.85)),
+        linear-gradient(90deg, rgba(31, 92, 122, 0.08), transparent 20%);
+    }
+
+    .segment {
+      position: absolute;
+      top: 10px;
+      bottom: 10px;
+      border-radius: 12px;
+      border: 1px solid rgba(30, 45, 61, 0.2);
+      display: grid;
+      align-content: center;
+      justify-items: center;
+      text-align: center;
+      padding: 4px;
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      transition: transform 160ms ease, box-shadow 160ms ease;
+    }
+
+    .segment.alloc {
+      background: linear-gradient(180deg, #d88447, #be6331);
+      color: #fffdf8;
+    }
+
+    .segment.free {
+      background: linear-gradient(180deg, #ecdfbb, #d7c59a);
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    .segment.free:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 10px 22px rgba(30, 45, 61, 0.11);
+    }
+
+    .segment.free.selected {
+      border: 2px solid rgba(31, 92, 122, 0.85);
+      box-shadow: 0 0 0 4px rgba(31, 92, 122, 0.16);
+    }
+
+    .segment .small {
+      font-size: 0.72rem;
+      opacity: 0.88;
+      margin-top: 2px;
+    }
+
+    .scale {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 10px;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 0.82rem;
+    }
+
+    .panel {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.68);
+      padding: 12px;
+    }
+
+    .panel h3 {
+      font-size: 1.02rem;
+      margin-bottom: 10px;
+    }
+
+    .chip {
+      border-radius: 12px;
+      cursor: pointer;
+      font-family: var(--mono);
+      font-size: 0.84rem;
+      padding: 8px 10px;
+      background: rgba(255, 255, 255, 0.9);
+    }
+
+    .chip.active {
+      border-color: rgba(31, 92, 122, 0.85);
+      background: rgba(31, 92, 122, 0.1);
+      box-shadow: 0 0 0 3px rgba(31, 92, 122, 0.12);
+    }
+
+    .chip .mono {
+      font-family: var(--mono);
+      color: var(--muted);
+    }
+
+    .allocation-item {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.9);
+      padding: 10px;
+      min-width: 230px;
+      display: grid;
+      gap: 8px;
+      font-size: 0.9rem;
+    }
+
+    .allocation-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .allocation-row strong {
+      font-family: var(--mono);
+      color: var(--ink);
+    }
+
+    .remove-button {
+      border-radius: 10px;
+      border: 1px solid rgba(180, 65, 46, 0.3);
+      background: rgba(180, 65, 46, 0.1);
+      color: #7f2f1f;
+      padding: 6px 10px;
+      box-shadow: none;
+    }
+
+    .empty {
+      color: var(--muted);
+      font-size: 0.9rem;
+      font-style: italic;
+    }
+
+    .callout {
+      border-radius: 16px;
+      padding: 14px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.7);
+    }
+
+    .callout p+p {
+      margin-top: 8px;
+    }
+
+    .mono {
+      font-family: var(--mono);
+    }
+
+    @media (max-width: 1020px) {
+
+      .hero,
+      .layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 680px) {
+      .page {
+        width: min(100vw - 16px, 100%);
+        padding-top: 8px;
+      }
+
+      .hero,
+      .card {
+        padding: 14px;
+        border-radius: 16px;
+      }
+
+      .allocation-item {
+        min-width: 100%;
+      }
+
+      .lang-header {
+        padding: 6px 0;
+      }
+    }
+
+    @keyframes rise {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="page">
+    <div class="lang-header">
+      <div class="language-switcher" aria-label="Language selector">
+        <button id="langButtonEn" class="lang-button active" type="button" aria-pressed="true">
+          <span class="flag-chip en" aria-hidden="true"></span>
+          <span id="langButtonEnText">English</span>
+        </button>
+        <button id="langButtonDe" class="lang-button" type="button" aria-pressed="false">
+          <span class="flag-chip de" aria-hidden="true"></span>
+          <span id="langButtonDeText">Deutsch</span>
+        </button>
+      </div>
+    </div>
+    <section class="hero">
+      <div>
+        <h1 id="heroTitle">Free List Memory Visualizer</h1>
+        <p id="heroIntro1">Lecture add-on for interactive free-list allocation and compaction behavior.</p>
+        <p id="heroIntro2">Allocate blocks into selected gaps, trigger allocation errors on insufficient hole size,
+          remove blocks, and
+          manually compact memory to demonstrate defragmentation.</p>
+      </div>
+      <div>
+        <div class="bit-badge-row">
+          <div class="bit-badge">
+            <strong id="badgeModelTitle">Model</strong>
+            <span id="badgeModelValue">Free-list allocator</span>
+          </div>
+          <div class="bit-badge">
+            <strong id="badgeHeapTitle">Heap Size</strong>
+            <span id="heapSizeBadge">128 units</span>
+          </div>
+          <div class="bit-badge">
+            <strong id="badgeGoalTitle">Teaching Goal</strong>
+            <span id="badgeGoalValue">Fragmentation</span>
+          </div>
+        </div>
+        <div class="legend" style="margin-top: 10px;">
+          <div class="legend-item"><span
+              style="width:12px;height:12px;border-radius:999px;background:var(--heap);"></span>
+            <span id="legendAllocated">Allocated Block</span>
+          </div>
+          <div class="legend-item"><span
+              style="width:12px;height:12px;border-radius:999px;background:var(--free);"></span>
+            <span id="legendFree">Free Hole (selectable)</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="layout">
+      <aside class="card controls">
+        <div>
+          <h2 id="controlsTitle">Controls</h2>
+          <p id="controlsDescription">Choose a free hole, then allocate a block into that exact position. This makes
+            free-list placement
+            decisions
+            visible and discussable in class.</p>
+        </div>
+
+        <div class="field-grid">
+          <label>
+            <span class="label-title" id="labelElementName">Element Name</span>
+            <input id="nameInput" type="text" value="A" maxlength="16" autocomplete="off">
+          </label>
+
+          <label>
+            <span class="label-title" id="labelElementSize">Element Size (units)</span>
+            <input id="sizeInput" type="number" value="16" min="1" max="128" step="1">
+          </label>
+
+          <label>
+            <span class="label-title" id="labelSelectedHole">Selected Free Hole</span>
+            <select id="holeSelect"></select>
+          </label>
+
+          <div class="button-row">
+            <button id="allocateButton" type="button"><i class="fa-solid fa-plus"></i> <span
+                id="allocateButtonText">Allocate In Selected Hole</span></button>
+            <button id="resetButton" class="secondary" type="button"><span id="resetButtonText">Reset
+                Demo</span></button>
+          </div>
+
+          <div class="button-row">
+            <button id="defragButton" type="button"><i class="fa-solid fa-shuffle"></i> <span
+                id="defragButtonText">Defragment (Manual)</span></button>
+          </div>
+
+          <div class="status" id="statusMessage" aria-live="polite"></div>
+
+          <div class="callout">
+            <h3 id="calloutTitle">How to use in lecture</h3>
+            <p id="calloutStep1">1) Create fragmentation by adding and removing uneven blocks.</p>
+            <p id="calloutStep2">2) Try allocating into too-small holes to trigger visible allocator errors.</p>
+            <p id="calloutStep3">3) Trigger defragmentation manually and compare hole count before and after.</p>
+          </div>
+        </div>
+
+        <div class="stat-grid">
+          <div class="stat">
+            <strong id="statFreeUnits">Free Units</strong>
+            <span id="freeUnitsStat">0</span>
+          </div>
+          <div class="stat">
+            <strong id="statLargestHole">Largest Hole</strong>
+            <span id="largestHoleStat">0</span>
+          </div>
+          <div class="stat">
+            <strong id="statHoleCount">Hole Count</strong>
+            <span id="holeCountStat">0</span>
+          </div>
+          <div class="stat">
+            <strong id="statExternalFragmentation">External Fragmentation</strong>
+            <span id="fragStat">0.00</span>
+          </div>
+        </div>
+      </aside>
+
+      <section class="visuals">
+        <div class="card">
+          <h2 id="heapTitle">Heap Map</h2>
+          <p id="heapDescription">Address range is shown left to right. Click any free segment to select where the next
+            allocation should
+            land.</p>
+          <div class="memory-lane" id="memoryLane"></div>
+          <div class="scale">
+            <span>0</span>
+            <span id="heapMaxScale">127</span>
+          </div>
+        </div>
+
+        <div class="card" style="display:grid;gap:14px;">
+          <div class="panel">
+            <h3 id="panelFreeList">Free List</h3>
+            <div id="freeList" class="free-list"></div>
+          </div>
+
+          <div class="panel">
+            <h3 id="panelAllocatedElements">Allocated Elements</h3>
+            <div id="allocationList" class="allocation-list"></div>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <footer class="card page-footer" aria-label="Page footer">
+      <small class="footer-note">
+        <i class="fa-solid fa-code"></i> with <i class="fa-solid fa-heart"></i>
+        by <strong>Prof. Andreas Heil</strong>
+      </small>
+
+      <div class="footer-links">
+        <a class="footer-link" href="mailto:andreas.heil@hs-heilbronn.de" style="color: #6c757d"
+          onmouseover="this.style.color='#db4437'" onmouseout="this.style.color='#6c757d'">
+          <i class="fa-solid fa-envelope"></i>
+        </a>
+        <a class="footer-link" href="https://www.github.com/aheil" style="color: #6c757d"
+          onmouseover="this.style.color='#333333'" onmouseout="this.style.color='#6c757d'">
+          <i class="fa-brands fa-github"></i>
+        </a>
+        <a class="footer-link" href="https://www.linkedin.com/in/aheil" style="color: #6c757d"
+          onmouseover="this.style.color='#007bb5'" onmouseout="this.style.color='#6c757d'">
+          <i class="fa-brands fa-linkedin-in"></i>
+        </a>
+        <a class="footer-link" href="https://www.twitch.tv/profaheil" style="color: #6c757d"
+          onmouseover="this.style.color='#6441a5'" onmouseout="this.style.color='#6c757d'">
+          <i class="fa-brands fa-twitch"></i>
+        </a>
+        <a class="footer-link" href="https://www.youtube.com/c/AndreasHeil" style="color: #6c757d"
+          onmouseover="this.style.color='#ff0000'" onmouseout="this.style.color='#6c757d'">
+          <i class="fa-brands fa-youtube"></i>
+        </a>
+      </div>
+    </footer>
+  </main>
+
+  <script src="./translations.js"></script>
+  <script>
+    const HEAP_SIZE = 128;
+    const refs = {
+      langButtonEn: document.getElementById("langButtonEn"),
+      langButtonDe: document.getElementById("langButtonDe"),
+      langButtonEnText: document.getElementById("langButtonEnText"),
+      langButtonDeText: document.getElementById("langButtonDeText"),
+      heroTitle: document.getElementById("heroTitle"),
+      heroIntro1: document.getElementById("heroIntro1"),
+      heroIntro2: document.getElementById("heroIntro2"),
+      badgeModelTitle: document.getElementById("badgeModelTitle"),
+      badgeModelValue: document.getElementById("badgeModelValue"),
+      badgeHeapTitle: document.getElementById("badgeHeapTitle"),
+      badgeGoalTitle: document.getElementById("badgeGoalTitle"),
+      badgeGoalValue: document.getElementById("badgeGoalValue"),
+      legendAllocated: document.getElementById("legendAllocated"),
+      legendFree: document.getElementById("legendFree"),
+      controlsTitle: document.getElementById("controlsTitle"),
+      controlsDescription: document.getElementById("controlsDescription"),
+      labelElementName: document.getElementById("labelElementName"),
+      labelElementSize: document.getElementById("labelElementSize"),
+      labelSelectedHole: document.getElementById("labelSelectedHole"),
+      allocateButtonText: document.getElementById("allocateButtonText"),
+      resetButtonText: document.getElementById("resetButtonText"),
+      defragButtonText: document.getElementById("defragButtonText"),
+      calloutTitle: document.getElementById("calloutTitle"),
+      calloutStep1: document.getElementById("calloutStep1"),
+      calloutStep2: document.getElementById("calloutStep2"),
+      calloutStep3: document.getElementById("calloutStep3"),
+      statFreeUnits: document.getElementById("statFreeUnits"),
+      statLargestHole: document.getElementById("statLargestHole"),
+      statHoleCount: document.getElementById("statHoleCount"),
+      statExternalFragmentation: document.getElementById("statExternalFragmentation"),
+      heapTitle: document.getElementById("heapTitle"),
+      heapDescription: document.getElementById("heapDescription"),
+      panelFreeList: document.getElementById("panelFreeList"),
+      panelAllocatedElements: document.getElementById("panelAllocatedElements"),
+      nameInput: document.getElementById("nameInput"),
+      sizeInput: document.getElementById("sizeInput"),
+      holeSelect: document.getElementById("holeSelect"),
+      allocateButton: document.getElementById("allocateButton"),
+      defragButton: document.getElementById("defragButton"),
+      resetButton: document.getElementById("resetButton"),
+      statusMessage: document.getElementById("statusMessage"),
+      heapSizeBadge: document.getElementById("heapSizeBadge"),
+      heapMaxScale: document.getElementById("heapMaxScale"),
+      memoryLane: document.getElementById("memoryLane"),
+      freeList: document.getElementById("freeList"),
+      allocationList: document.getElementById("allocationList"),
+      freeUnitsStat: document.getElementById("freeUnitsStat"),
+      largestHoleStat: document.getElementById("largestHoleStat"),
+      holeCountStat: document.getElementById("holeCountStat"),
+      fragStat: document.getElementById("fragStat")
+    };
+
+    let currentLanguage = (new URLSearchParams(window.location.search).get("lang") === "de") ? "de" : "en";
+    let allocations = [];
+    let selectedHoleStart = 0;
+    let nextId = 1;
+    let lastStatusKey = "";
+    let lastStatusParams = {};
+
+    function getText()
+    {
+      return window.TRANSLATIONS[currentLanguage].freeList;
+    }
+
+    function formatTemplate(template, values)
+    {
+      return template.replace(/\{(\w+)\}/g, (_match, key) => values[key] ?? "");
+    }
+
+    function setLanguage(language)
+    {
+      currentLanguage = language;
+      const url = new URL(window.location.href);
+      url.searchParams.set("lang", language);
+      history.replaceState(null, "", url.toString());
+      applyStaticText();
+      render();
+      if (lastStatusKey)
+      {
+        setStatusByKey(lastStatusKey, lastStatusParams, refs.statusMessage.classList.contains("error"));
+      }
+    }
+
+    function updateLanguageButtons()
+    {
+      const isEn = currentLanguage === "en";
+      refs.langButtonEn.classList.toggle("active", isEn);
+      refs.langButtonDe.classList.toggle("active", !isEn);
+      refs.langButtonEn.setAttribute("aria-pressed", isEn ? "true" : "false");
+      refs.langButtonDe.setAttribute("aria-pressed", isEn ? "false" : "true");
+    }
+
+    function applyStaticText()
+    {
+      const text = getText();
+      const langRoot = window.TRANSLATIONS[currentLanguage].lang;
+
+      document.documentElement.lang = window.TRANSLATIONS[currentLanguage].htmlLang;
+      document.title = text.pageTitle;
+
+      refs.langButtonEnText.textContent = langRoot.english;
+      refs.langButtonDeText.textContent = langRoot.german;
+
+      refs.heroTitle.textContent = text.hero.title;
+      refs.heroIntro1.textContent = text.hero.intro1;
+      refs.heroIntro2.textContent = text.hero.intro2;
+
+      refs.badgeModelTitle.textContent = text.badges.modelTitle;
+      refs.badgeModelValue.textContent = text.badges.modelValue;
+      refs.badgeHeapTitle.textContent = text.badges.heapTitle;
+      refs.badgeGoalTitle.textContent = text.badges.goalTitle;
+      refs.badgeGoalValue.textContent = text.badges.goalValue;
+      refs.heapSizeBadge.textContent = HEAP_SIZE + " " + text.badges.heapUnits;
+
+      refs.legendAllocated.textContent = text.legend.allocated;
+      refs.legendFree.textContent = text.legend.free;
+
+      refs.controlsTitle.textContent = text.controls.title;
+      refs.controlsDescription.textContent = text.controls.description;
+      refs.labelElementName.textContent = text.controls.elementName;
+      refs.labelElementSize.textContent = text.controls.elementSize;
+      refs.labelSelectedHole.textContent = text.controls.selectedHole;
+      refs.allocateButtonText.textContent = text.controls.allocate;
+      refs.resetButtonText.textContent = text.controls.reset;
+      refs.defragButtonText.textContent = text.controls.defragment;
+
+      refs.calloutTitle.textContent = text.callout.title;
+      refs.calloutStep1.textContent = text.callout.step1;
+      refs.calloutStep2.textContent = text.callout.step2;
+      refs.calloutStep3.textContent = text.callout.step3;
+
+      refs.statFreeUnits.textContent = text.stats.freeUnits;
+      refs.statLargestHole.textContent = text.stats.largestHole;
+      refs.statHoleCount.textContent = text.stats.holeCount;
+      refs.statExternalFragmentation.textContent = text.stats.externalFragmentation;
+
+      refs.heapTitle.textContent = text.heap.title;
+      refs.heapDescription.textContent = text.heap.description;
+      refs.panelFreeList.textContent = text.panels.freeList;
+      refs.panelAllocatedElements.textContent = text.panels.allocatedElements;
+
+      updateLanguageButtons();
+    }
+
+    refs.heapMaxScale.textContent = String(HEAP_SIZE - 1);
+
+    function getFreeList()
+    {
+      const sorted = [...allocations].sort((a, b) => a.start - b.start);
+      const holes = [];
+      let cursor = 0;
+
+      for (const block of sorted)
+      {
+        if (block.start > cursor)
+        {
+          holes.push({ start: cursor, size: block.start - cursor });
+        }
+        cursor = Math.max(cursor, block.start + block.size);
+      }
+
+      if (cursor < HEAP_SIZE)
+      {
+        holes.push({ start: cursor, size: HEAP_SIZE - cursor });
+      }
+
+      return holes;
+    }
+
+    function formatHole(hole)
+    {
+      return "start=" + hole.start + " size=" + hole.size;
+    }
+
+    function setStatus(message, isError = false)
+    {
+      refs.statusMessage.textContent = message;
+      refs.statusMessage.classList.toggle("error", isError);
+    }
+
+    function setStatusByKey(key, params = {}, isError = false)
+    {
+      const text = getText();
+      lastStatusKey = key;
+      lastStatusParams = params;
+      setStatus(formatTemplate(text.status[key], params), isError);
+    }
+
+    function renderHoleSelect(holes)
+    {
+      refs.holeSelect.innerHTML = "";
+
+      if (!holes.length)
+      {
+        const option = document.createElement("option");
+        option.value = "";
+        option.textContent = getText().freeListUi.noHoleAvailable;
+        refs.holeSelect.appendChild(option);
+        selectedHoleStart = -1;
+        return;
+      }
+
+      if (!holes.some(hole => hole.start === selectedHoleStart))
+      {
+        selectedHoleStart = holes[0].start;
+      }
+
+      for (const hole of holes)
+      {
+        const option = document.createElement("option");
+        option.value = String(hole.start);
+        option.textContent = formatHole(hole);
+        if (hole.start === selectedHoleStart)
+        {
+          option.selected = true;
+        }
+        refs.holeSelect.appendChild(option);
+      }
+    }
+
+    function renderMemoryLane(holes)
+    {
+      refs.memoryLane.innerHTML = "";
+      const sorted = [...allocations].sort((a, b) => a.start - b.start);
+      const segments = [];
+
+      for (const block of sorted)
+      {
+        segments.push({
+          type: "alloc",
+          start: block.start,
+          size: block.size,
+          label: block.name,
+          id: block.id
+        });
+      }
+
+      for (const hole of holes)
+      {
+        segments.push({
+          type: "free",
+          start: hole.start,
+          size: hole.size,
+          label: "Free",
+          id: "hole-" + hole.start
+        });
+      }
+
+      segments.sort((a, b) => a.start - b.start);
+
+      for (const segment of segments)
+      {
+        const el = document.createElement("button");
+        el.type = "button";
+        el.className = "segment " + segment.type;
+        const left = (segment.start / HEAP_SIZE) * 100;
+        const width = Math.max((segment.size / HEAP_SIZE) * 100, 2);
+
+        el.style.left = left + "%";
+        el.style.width = width + "%";
+        el.innerHTML = "<div>" + segment.label + "</div><div class=\"small\">[" + segment.start + ".." + (segment.start + segment.size - 1) + "]</div>";
+
+        if (segment.type === "free")
+        {
+          if (segment.start === selectedHoleStart)
+          {
+            el.classList.add("selected");
+          }
+          el.addEventListener("click", () =>
+          {
+            selectedHoleStart = segment.start;
+            render();
+            setStatus("Selected hole " + formatHole(segment) + ".", false);
+          });
+        }
+        else
+        {
+          el.title = "Block " + segment.label + " (click remove in list below)";
+          el.disabled = true;
+          el.style.cursor = "default";
+        }
+
+        refs.memoryLane.appendChild(el);
+      }
+    }
+
+    function renderFreeList(holes)
+    {
+      refs.freeList.innerHTML = "";
+
+      if (!holes.length)
+      {
+        const empty = document.createElement("div");
+        empty.className = "empty";
+        empty.textContent = getText().freeListUi.noHolesLeft;
+        refs.freeList.appendChild(empty);
+        return;
+      }
+
+      for (const hole of holes)
+      {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "chip" + (hole.start === selectedHoleStart ? " active" : "");
+        chip.innerHTML = "<div>" + getText().freeListUi.holeLabel + " <strong>" + hole.start + "</strong></div><div class=\"mono\">" + getText().freeListUi.sizeLabel + "=" + hole.size + "</div>";
+        chip.addEventListener("click", () =>
+        {
+          selectedHoleStart = hole.start;
+          render();
+          setStatusByKey("selectedHole", { hole: formatHole(hole) }, false);
+        });
+        refs.freeList.appendChild(chip);
+      }
+    }
+
+    function renderAllocationList()
+    {
+      refs.allocationList.innerHTML = "";
+      const sorted = [...allocations].sort((a, b) => a.start - b.start);
+
+      if (!sorted.length)
+      {
+        const empty = document.createElement("div");
+        empty.className = "empty";
+        empty.textContent = getText().allocationList.noAllocatedElements;
+        refs.allocationList.appendChild(empty);
+        return;
+      }
+
+      for (const block of sorted)
+      {
+        const item = document.createElement("div");
+        item.className = "allocation-item";
+        item.innerHTML = "<div class=\"allocation-row\"><strong>" + block.name + "</strong><span class=\"mono\">" + getText().allocationList.idLabel + "=" + block.id + "</span></div>"
+          + "<div class=\"mono\">" + getText().allocationList.startLabel + "=" + block.start + " " + getText().allocationList.sizeLabel + "=" + block.size + " " + getText().allocationList.endLabel + "=" + (block.start + block.size - 1) + "</div>";
+
+        const row = document.createElement("div");
+        row.className = "allocation-row";
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "remove-button";
+        remove.textContent = getText().allocationList.remove;
+        remove.addEventListener("click", () => removeBlock(block.id));
+        row.appendChild(remove);
+        item.appendChild(row);
+
+        refs.allocationList.appendChild(item);
+      }
+    }
+
+    function renderStats(holes)
+    {
+      const freeUnits = holes.reduce((sum, hole) => sum + hole.size, 0);
+      const largestHole = holes.reduce((max, hole) => Math.max(max, hole.size), 0);
+      const holeCount = holes.length;
+      const fragmentation = freeUnits === 0 ? 0 : 1 - (largestHole / freeUnits);
+
+      refs.freeUnitsStat.textContent = String(freeUnits);
+      refs.largestHoleStat.textContent = String(largestHole);
+      refs.holeCountStat.textContent = String(holeCount);
+      refs.fragStat.textContent = fragmentation.toFixed(2);
+    }
+
+    function render()
+    {
+      const holes = getFreeList();
+      renderHoleSelect(holes);
+      renderMemoryLane(holes);
+      renderFreeList(holes);
+      renderAllocationList();
+      renderStats(holes);
+    }
+
+    function allocateInSelectedHole()
+    {
+      const holes = getFreeList();
+      const hole = holes.find(item => item.start === selectedHoleStart);
+
+      if (!hole)
+      {
+        setStatusByKey("invalidHole", {}, true);
+        render();
+        return;
+      }
+
+      const rawName = refs.nameInput.value.trim();
+      const name = rawName || ("N" + nextId);
+      const size = Number(refs.sizeInput.value);
+
+      if (!Number.isInteger(size) || size < 1)
+      {
+        setStatusByKey("invalidSize", {}, true);
+        return;
+      }
+
+      if (size > hole.size)
+      {
+        setStatusByKey("allocationTooSmall", { needed: size, available: hole.size }, true);
+        return;
+      }
+
+      allocations.push({
+        id: nextId,
+        name,
+        start: hole.start,
+        size
+      });
+
+      nextId += 1;
+      setStatusByKey("allocated", { name, start: hole.start, size }, false);
+      render();
+    }
+
+    function removeBlock(id)
+    {
+      const target = allocations.find(block => block.id === id);
+      allocations = allocations.filter(block => block.id !== id);
+      if (target)
+      {
+        setStatusByKey("removed", { name: target.name }, false);
+      }
+      render();
+    }
+
+    function defragment()
+    {
+      const sorted = [...allocations].sort((a, b) => a.start - b.start);
+      let cursor = 0;
+
+      for (const block of sorted)
+      {
+        block.start = cursor;
+        cursor += block.size;
+      }
+
+      allocations = sorted;
+      selectedHoleStart = cursor;
+      setStatusByKey("defragmented", {}, false);
+      render();
+    }
+
+    function resetDemo()
+    {
+      allocations = [
+        { id: 1, name: "A", start: 0, size: 18 },
+        { id: 2, name: "B", start: 24, size: 12 },
+        { id: 3, name: "C", start: 40, size: 10 },
+        { id: 4, name: "D", start: 62, size: 18 },
+        { id: 5, name: "E", start: 96, size: 14 }
+      ];
+      nextId = 6;
+      selectedHoleStart = 18;
+      refs.nameInput.value = "F";
+      refs.sizeInput.value = "16";
+      setStatusByKey("reset", {}, false);
+      render();
+    }
+
+    refs.langButtonEn.addEventListener("click", () => setLanguage("en"));
+    refs.langButtonDe.addEventListener("click", () => setLanguage("de"));
+
+    refs.allocateButton.addEventListener("click", allocateInSelectedHole);
+    refs.defragButton.addEventListener("click", defragment);
+    refs.resetButton.addEventListener("click", resetDemo);
+
+    refs.holeSelect.addEventListener("change", () =>
+    {
+      selectedHoleStart = Number(refs.holeSelect.value);
+      render();
+      const hole = getFreeList().find(item => item.start === selectedHoleStart);
+      if (hole)
+      {
+        setStatusByKey("selectedHole", { hole: formatHole(hole) }, false);
+      }
+    });
+
+    applyStaticText();
+    resetDemo();
+  </script>
+</body>
+
+</html>
